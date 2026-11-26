@@ -1,8 +1,9 @@
-# icons cls 图标重试链死循环
+# cls 图标 glyph 解析重试链死循环
 
 ## 触发特征
 
-install 的 cls 图标其 class 在样式表中不存在（或 icon CSS 晚注入且两跳内未生效）
+cls 图标触发码点解析（2026-11-21 起 drawIconGlyph 首绘懒触发；此前为 install 时）
+后，其 class 在样式表中不存在（或 icon CSS 晚注入且两跳内未生效）
 时：页面整体冻结（微任务队列永不清空）、`glyph resolve failed` 的 dev warn 永远
 不出现（failed 终态分支不可达）、DOM 解析元素线性增长。
 
@@ -24,7 +25,8 @@ install 的 cls 图标其 class 在样式表中不存在（或 icon CSS 晚注�
 
 ## 来源
 
-src/icons/index.js（scheduleGlyphRetry / runGlyphRetry / flushReady /
-decodeGlyphContent / resolveGlyphOf）；回归用例
+src/components/table/ex/cell-paint/glyph-resolve.js（scheduleGlyphRetry /
+runGlyphRetry / flushReady / decodeGlyphContent / resolveGlyphState；2026-11-21 自
+icons/index.js 搬入并改懒触发）；回归用例
 demo/src/data/table-ex/self-checks/cell-painters.js「样式表不存在的 cls 两跳重试后
 failed 终止」（首跑断言 pending、重跑断言 failed，runChecks 不支持异步）。

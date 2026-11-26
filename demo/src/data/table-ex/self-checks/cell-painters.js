@@ -44,9 +44,10 @@ import { prepareColumn, resolveCellContent } from '../../../../../src/components
 import { resolveCellTooltip } from '../../../../../src/components/table/ex/cell-paint/cell-tooltip.js'
 import { CJK_PROBE_CHAR } from '../../../../../src/components/table/ex/cell-paint/cell-text.js'
 import { getImageEntry, requestIconImage, drawIconGlyph } from '../../../../../src/components/table/ex/cell-paint/icon-image.js'
+import { resolveGlyphState, glyphStateOf, whenGlyphReady } from '../../../../../src/components/table/ex/cell-paint/glyph-resolve.js'
 import { linkHoverColorOf } from '../../../../../src/components/table/ex/cell-paint/item-painters.js'
 import { resolveIconEntry } from '../../../../../src/components/table/column-types/icon.js'
-import { install, icons, whenGlyphReady } from '../../../../../src/icons/index.js'
+import { install, icons } from '../../../../../src/icons/index.js'
 import { createWrapCache } from '../../../../../src/components/table/ex/shared/text-wrap.js'
 import { LinkColumn } from '../../../../../src/components/table/column-types/link.js'
 import { ListColumn } from '../../../../../src/components/table/column-types/list.js'
@@ -334,9 +335,10 @@ function tinyPngDataUri () {
 let iconSeed = 0
 
 // —— icon 列夹具（20261105-table-ex-icon-column）——
-// cls 夹具注册（class 定义见 demo/src/common/style.css）：install 同步码点解析；
-// 页面侧 main-view.vue 亦注册同名 → 此处重复注册走幂等继承（同 cls ready 免重复
-// DOM 读取，icons/index.js 定案 e）。svg 夹具用一次性注册名（不依赖内置名单）
+// cls 夹具注册（class 定义见 demo/src/common/style.css）：install 零解析（2026-11-21
+// 起码点解析懒触发，glyph-resolve.js），绘制/resolveGlyphState 时才解析；页面侧
+// main-view.vue 亦注册同名 → 新对象重新解析（WeakMap 状态随旧对象弃用）。svg 夹具
+// 用一次性注册名（不依赖内置名单）
 install({ demoGlyphA: 'mu-demo-glyph-a', demoGlyphB: 'mu-demo-glyph-b' }, 'cls')
 install({
   iconProbeSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 2h20v20H2z" fill="currentColor"/></svg>'
@@ -2332,18 +2334,32 @@ export const checks = [
     }
   },
   {
-    name: 'icons install：cls 项码点解析（转义/字面两形态 glyph、fontFamily、ready 态、whenGlyphReady 不回调）',
+    name: 'glyph-resolve：cls 项懒解析（install 零解析、首次 resolve 就绪、whenGlyphReady 不回调）',
     fn: () => {
+      // 懒时机断言须冷对象：demoGlyphA/B 被页面表格（cellButton/icon 列）绘制预热
+      // 过，用一次性注册名（复用已定义 class，解析可成功）验证 install 零解析
+      const lazyProbe = `lazyGlyphProbe${Date.now()}`
+
+      install({ [lazyProbe]: 'mu-demo-glyph-a' }, 'cls')
+
+      assert(!glyphStateOf(icons[lazyProbe]), 'install 不触发解析（懒解析，无状态落注册表项）')
+      assertEqual(resolveGlyphState(icons[lazyProbe])?.status, 'ready', '首次 resolve 同步就绪')
+
       const escaped = icons.demoGlyphA
       const literal = icons.demoGlyphB
 
-      assert(escaped && escaped.glyphStatus === 'ready', `转义形态（\\25CF）install 时解析 ready，实际 ${escaped?.glyphStatus}`)
-      assertEqual(escaped.glyph, '●', '转义形态解码 glyph（U+25CF）')
-      assert(literal && literal.glyphStatus === 'ready' && literal.glyph === '●', '字面形态解析 ready（实测确认点 1 两形态兼容）')
-      assert(!escaped.glyph.includes('\\'), 'glyph 无残留转义符')
+      const escapedState = resolveGlyphState(escaped)
+
+      assert(escapedState?.status === 'ready', `转义形态（\\25CF）解析 ready，实际 ${escapedState?.status}`)
+      assertEqual(escapedState.glyph, '●', '转义形态解码 glyph（U+25CF）')
+
+      const literalState = resolveGlyphState(literal)
+
+      assert(literalState?.status === 'ready' && literalState.glyph === '●', '字面形态解析 ready（实测确认点 1 两形态兼容）')
+      assert(!escapedState.glyph.includes('\\'), 'glyph 无残留转义符')
       assert(
-        (typeof escaped.fontFamily === 'string' && escaped.fontFamily !== '') &&
-        (typeof literal.fontFamily === 'string' && literal.fontFamily !== ''),
+        (typeof escapedState.fontFamily === 'string' && escapedState.fontFamily !== '') &&
+        (typeof literalState.fontFamily === 'string' && literalState.fontFamily !== ''),
         'fontFamily 非空（getComputedStyle 产物）'
       )
 
@@ -2353,19 +2369,22 @@ export const checks = [
 
       assert(!fired, 'whenGlyphReady 对 ready 项不回调（调用方已分支处理）')
 
-      // 同名重复注册（页面侧已先注册同名同 cls）→ 幂等继承，仍 ready
+      // 同名重复注册（页面侧已先注册同名同 cls）→ 新对象重新解析仍 ready
+      // （懒解析下无从继承旧状态，WeakMap 状态随旧对象弃用）
       install({ demoGlyphA: 'mu-demo-glyph-a' }, 'cls')
 
-      assert(icons.demoGlyphA.glyphStatus === 'ready' && icons.demoGlyphA.glyph === '●', '同名同 cls 重注册幂等继承 ready')
+      const reState = resolveGlyphState(icons.demoGlyphA)
 
-      return '转义/字面两形态解析 ready、glyph/fontFamily 落注册表项、ready 不回调、重注册幂等'
+      assert(reState?.status === 'ready' && reState.glyph === '●', '同名同 cls 重注册重新解析 ready')
+
+      return 'install 零解析、两形态 resolve ready、状态外置 WeakMap、ready 不回调、重注册重解析'
     }
   },
   {
-    // 失败路径回归（icons/index.js 重试链死循环修复）：runChecks 同步执行，两跳
+    // 失败路径回归（glyph-resolve 重试链死循环修复）：runChecks 同步执行，两跳
     // （fonts.ready 微任务 + rAF）在本次同步窗口外完成，终态断言放重跑（isRerun）；
     // 修复前该夹具触发微任务级死循环，页面冻结、自检面板无法渲染
-    name: 'icons install：样式表不存在的 cls 两跳重试后 failed 终止（重试链可终止，不冻结页面）',
+    name: 'glyph-resolve：样式表不存在的 cls 两跳重试后 failed 终止（重试链可终止，不冻结页面）',
     fn: (isRerun) => {
       const cls = 'mu-glyph-not-defined'
 
@@ -2375,10 +2394,13 @@ export const checks = [
 
       assert(entry != null, '失败路径夹具应注册成功')
 
+      // 重跑时已有终态（模块级 WeakMap 跨运行存续），不重触发解析
+      if (!glyphStateOf(entry)) resolveGlyphState(entry)
+
       if (isRerun) {
-        assertEqual(entry.glyphStatus, 'failed', '不存在的 class 两跳重试后 failed（链终止，不再重试）')
+        assertEqual(glyphStateOf(entry).status, 'failed', '不存在的 class 两跳重试后 failed（链终止，不再重试）')
       } else {
-        assertEqual(entry.glyphStatus, 'pending', 'install 后重试首跳执行前为 pending')
+        assertEqual(glyphStateOf(entry).status, 'pending', '首次 resolve 后重试首跳执行前为 pending')
       }
 
       return isRerun
@@ -2393,18 +2415,19 @@ export const checks = [
       const clsCol = prepareColumn({ field: 'v', type: 'icon' })
       const clsEntry = icons.demoGlyphA
       const { calls } = drawRecorded(clsCol, { v: 'demoGlyphA' })
-      const glyph = calls.fillText.find(call => call.text === clsEntry.glyph)
+      const clsState = resolveGlyphState(clsEntry)
+      const glyph = calls.fillText.find(call => call.text === clsState.glyph)
 
-      assert(glyph, 'cls 图标以 fillText 绘制（glyph 取自注册表项）')
-      assertEqual(glyph.font, `16px ${clsEntry.fontFamily}`, 'font = size px + fontFamily 拼接串')
+      assert(glyph, 'cls 图标以 fillText 绘制（glyph 取自 glyph-resolve 外置状态）')
+      assertEqual(glyph.font, `16px ${clsState.fontFamily}`, 'font = size px + fontFamily 拼接串')
       assertEqual(glyph.fillStyle, cssColorOf(THEME.textColor), '缺省正文色')
       assertEqual(glyph.x, 72, '单条目 center 对齐起点（(160−16)/2）')
-      assertEqual(glyph.y, 19 + glyphAnchorOffset(clsEntry.glyph, `16px ${clsEntry.fontFamily}`), '垂直锚 = centerY + 字形墨迹半差（实测渲染高度，槽位式）')
+      assertEqual(glyph.y, 19 + glyphAnchorOffset(clsState.glyph, `16px ${clsState.fontFamily}`), '垂直锚 = centerY + 字形墨迹半差（实测渲染高度，槽位式）')
 
       // color 染色：canvas 色名查表
       const colored = drawRecorded(prepareColumn({ field: 'v', type: 'icon', color: 'primary' }), { v: 'demoGlyphA' })
 
-      assert(colored.calls.fillText.some(call => call.text === clsEntry.glyph && call.fillStyle === cssColorOf(PRIMARY_COLOR)), 'column.color 查表染色')
+      assert(colored.calls.fillText.some(call => call.text === clsState.glyph && call.fillStyle === cssColorOf(PRIMARY_COLOR)), 'column.color 查表染色')
 
       // svg 路径：同步 Image 桩（src 赋值即 onload）→ loaded → drawImage 尺寸 = size
       const RealImage = window.Image
@@ -2450,10 +2473,11 @@ export const checks = [
       // 16/20/12 等整字号，19/21 基底冷口径成立，小数后缀保证「重跑自检」仍冷键
       // （模块级缓存跨运行存续）；ctx.font 序列化保小数，实现与断言两侧同串同键
       const entry = icons.demoGlyphA
+      const entryState = resolveGlyphState(entry)
       const sizeA = Number((19 + Math.random()).toFixed(4))
       const sizeC = Number((21 + Math.random()).toFixed(4))
-      const fontA = `${sizeA}px ${entry.fontFamily}`
-      const fontC = `${sizeC}px ${entry.fontFamily}`
+      const fontA = `${sizeA}px ${entryState.fontFamily}`
+      const fontC = `${sizeC}px ${entryState.fontFamily}`
 
       const drawGlyphAt = size => {
         const canvas = document.createElement('canvas')
@@ -2470,30 +2494,30 @@ export const checks = [
 
       let first = null
 
-      const count1 = countMeasureTextDuring([entry.glyph], () => {
+      const count1 = countMeasureTextDuring([entryState.glyph], () => {
         first = drawGlyphAt(sizeA)
       })
 
       assertEqual(count1, 1, `19px 基底首绘 glyph 墨迹测量恰 1 次（能力探测测 CJK 探针字符不混入），实际 ${count1}`)
-      assertEqual(first.fillText.find(c => c.text === entry.glyph).y, 19 + glyphAnchorOffset(entry.glyph, fontA), '字形锚 y = 槽位 + 该字形墨迹半差')
+      assertEqual(first.fillText.find(c => c.text === entryState.glyph).y, 19 + glyphAnchorOffset(entryState.glyph, fontA), '字形锚 y = 槽位 + 该字形墨迹半差')
 
       let second = null
 
-      const count2 = countMeasureTextDuring([entry.glyph], () => {
+      const count2 = countMeasureTextDuring([entryState.glyph], () => {
         second = drawGlyphAt(sizeA)
       })
 
       assertEqual(count2, 0, `同 glyph 同 font 二次绘制（新 canvas 实例）0 次重测，实际 ${count2}`)
-      assertEqual(second.fillText.find(c => c.text === entry.glyph).y, first.fillText.find(c => c.text === entry.glyph).y, '二次绘制 y 与首绘一致（缓存口径）')
+      assertEqual(second.fillText.find(c => c.text === entryState.glyph).y, first.fillText.find(c => c.text === entryState.glyph).y, '二次绘制 y 与首绘一致（缓存口径）')
 
       let third = null
 
-      const count3 = countMeasureTextDuring([entry.glyph], () => {
+      const count3 = countMeasureTextDuring([entryState.glyph], () => {
         third = drawGlyphAt(sizeC)
       })
 
       assertEqual(count3, 1, `size 19→21 基底（font 串变）重测恰 1 次，实际 ${count3}`)
-      assertEqual(third.fillText.find(c => c.text === entry.glyph).y, 19 + glyphAnchorOffset(entry.glyph, fontC), '21px 基底锚随实测墨迹更新')
+      assertEqual(third.fillText.find(c => c.text === entryState.glyph).y, 19 + glyphAnchorOffset(entryState.glyph, fontC), '21px 基底锚随实测墨迹更新')
 
       return `首绘 1 / 同 font 二绘 0 / 变 size 恰 1；y = 19 + 字形墨迹半差（${fontA} / ${fontC}）`
     }
@@ -2517,7 +2541,7 @@ export const checks = [
     name: 'button 图标：两形态互斥（文本优先）、icon-only 快照宽高居中、省略只作用 caption、哨兵与右缘裁剪、tooltip 溢出计宽',
     fn: () => {
       const col = prepareColumn({ field: 'v', type: 'button', buttons: r => r.list })
-      const glyph = icons.demoGlyphA.glyph
+      const glyph = resolveGlyphState(icons.demoGlyphA).glyph
       const unregName = `noRegBtn${Date.now()}`
 
       // 两形态矩阵（pill 形态，连续横排：起点 = 前序条目宽累加 + gap 8，与 :1040

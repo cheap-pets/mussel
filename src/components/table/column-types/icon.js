@@ -94,7 +94,7 @@ export const IconColumn = {
         return {
           items: [{
             kind: 'icon',
-            icon, // 注册表项原引用 { svg?, cls?, glyph?, fontFamily?, glyphStatus?, ... }
+            icon, // 注册表项原引用 { svg?, cls?, ... }（cls 码点解析由画布侧 glyph-resolve 懒触发）
             color, // 色名；绘制期 theme.colors 查表，未知/缺省回退 textColor
             size,
             title

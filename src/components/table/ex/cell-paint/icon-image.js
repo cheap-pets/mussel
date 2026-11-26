@@ -1,5 +1,5 @@
 /** img/icon 异步加载缓存与字形绘制 */
-import { whenGlyphReady } from '@/icons'
+import { resolveGlyphState, whenGlyphReady } from './glyph-resolve'
 import { centeredGlyphAnchor } from './cell-text'
 
 // img 缓存上限（超限整体清空，同 theme.js 测量缓存策略）
@@ -63,9 +63,9 @@ export function requestIconImage (icon, color, onLoad) {
 
 /** 图标字形绘制（icon 列 drawItem / button 图标 / paintCellButton 三处共用）：
     icon = 注册表项原引用（resolveIconEntry 查表产物，非注册表形态不入此函数）。
-    svg 路径复用 requestIconImage 缓存管线（loaded 才 drawImage）；cls 路径直读
-    注册表项（码点解析已由 icons 模块 install 时完成，本模块无解析状态机）——
-    ready 才 fillText（fillStyle 直传色，无按色分键）；pending 静默不绘 +
+    svg 路径复用 requestIconImage 缓存管线（loaded 才 drawImage）；cls 路径经
+    glyph-resolve 懒解析（首次绘制 ensure，状态外置不落注册表项）——ready 才
+    fillText（fillStyle 直传色，无按色分键）；pending 静默不绘 +
     whenGlyphReady 登记重绘回调（解析/字体就绪后一次性回调 → invalidateCell）；
     failed 不绘不登记（install 侧已 dev warn）。统一 textAlign = 'left'，x 为
     条目起点，垂直锚 = centeredGlyphAnchor（字形墨迹实测渲染高度） */
@@ -82,20 +82,22 @@ export function drawIconGlyph (ctx, icon, { x, centerY, size, color, onLoad }) {
     return
   }
 
-  if (icon.glyphStatus === 'ready') {
-    ctx.font = `${size}px ${icon.fontFamily}`
+  const state = resolveGlyphState(icon)
+
+  if (state?.status === 'ready') {
+    ctx.font = `${size}px ${state.fontFamily}`
     ctx.fillStyle = color
     ctx.textAlign = 'left'
 
-    const anchor = centeredGlyphAnchor(ctx, icon.glyph, centerY)
+    const anchor = centeredGlyphAnchor(ctx, state.glyph, centerY)
 
     ctx.textBaseline = anchor.baseline
-    ctx.fillText(icon.glyph, x, anchor.y)
+    ctx.fillText(state.glyph, x, anchor.y)
 
     return
   }
 
-  if (icon.glyphStatus === 'pending') {
+  if (state?.status === 'pending') {
     whenGlyphReady(icon, onLoad)
   }
 }

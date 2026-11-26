@@ -61,7 +61,6 @@ graph TD
   INTER -.->|cell-button| ICON2[../column-types/icon]
   EGEO -.->|editor-resolve| MAP & FORM[form/index.js]
   CELL --> CTYPES & MAP & SHARED
-  CELL -.->|icon-image| ICONS[@/icons]
   SPANS --> SHARED
   SHARED --> ∅
 ```
@@ -228,13 +227,14 @@ click 树箭头槽 → resolveTreeToggle → applyTreeToggle [use-tree-rows]
 1. `table-paint/paint-overlay.js`、`interaction/cell-button.js` → `editing/editor-geometry.js`：编辑盒几何为纯函数模块（仅依赖 shared/constants），paint/interaction 层直引——原"paint 层→编辑层"反向边已消除（editor.js 保持 L2 纯状态机）。
 2. `interaction/cell-selection.js` → `cell-paint/cell-content.js`（resolveCellContent，interaction→cell-paint 目录边）。
 3. `geometry/row-geometry.js` → `spans/spans.js`（spanHeightRoleOf；几何依赖合并索引，L3 同层内边）。
-4. 环依赖：NONE。
+4. cls 图标链（2026-11-21 起）：`column-types/icon.js resolveIconEntry` → `@/icons` 注册表；cls 码点解析在 `cell-paint/glyph-resolve.js` 懒触发（drawIconGlyph 首绘 ensure，状态外置 WeakMap 不落注册表项）——ex/ 内部不再直依赖 @/icons。
+5. 环依赖：NONE。
 
 ### 6.4 隐式依赖（import 图不可见）
 - composable 间横向调用全经 host 袋（如 usePointer → useColumnResize.startResize；useCellClick → useCellSelect.clearCellSelection，后者可选链防时序）。
 - `paintState` 被 6+ composable 共享引用，靠 syncPaintState 手动同步。
 - `spanKeepRows` 模块级单例：painter.paint ↔ paint-body begin/endSpanFrame 跨文件帧协议。
-- 模块级缓存：`textAnchorCache`（cell-text）、`imageCache`（icon-image，上限 200）、`measureCached`（paint-header，进程级跨实例共享）。
+- 模块级缓存：`textAnchorCache`（cell-text）、`imageCache`（icon-image，上限 200）、`measureCached`（paint-header，进程级跨实例共享）、`glyphStates` WeakMap + 常驻隐藏解析容器（glyph-resolve）。
 - spans 构建顺序协议：applySpanMethod 先跑写 `takenOver`，applyAutoRowSpan 后跑读。
 
 ### 6.5 已知潜在缺陷（分析时注意）
