@@ -10,6 +10,7 @@ import { isLinkEntryHovered, isTruthyAttr, linkHoverColorOf, linkTextColorOf } f
 function alignedEntryX (rect, align, width, padding, rightInset) {
   if (align === 'center') return rect.x + (rect.width - rightInset - width) / 2
   if (align === 'right') return rect.x + rect.width - padding - width
+
   return rect.x + padding
 }
 
@@ -63,6 +64,7 @@ export function drawLinkItems (ctx, rect, items, {
       index,
       rect: { x, y: y - lineHeight / 2, width, height: lineHeight },
       disabled,
+
       // link 门控布尔（isLinkEntryHovered 同谓词，光标/悬停消费）
       link: entryLink
     })

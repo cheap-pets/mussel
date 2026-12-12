@@ -66,6 +66,7 @@ export function createEditorController ({ onCommit } = {}) {
   let getEditorEl = null
   let blurTimer = 0
   let lastPointerdownTarget = null
+
   // 本编辑会话最近一次已提交值（UNCHANGED = 尚未提交过）：关闭通道提交经此去重
   let emittedValue = UNCHANGED
 

@@ -205,6 +205,7 @@ export function useTreeRows (host) {
   // immediate：首布局前解析（首次入场 defaultExpandLevel 解析）
   watch(() => props.tree, (now, before) => {
     if (now && !before) resolveInitialExpansion()
+
     host.relayout()
   }, { immediate: true })
 

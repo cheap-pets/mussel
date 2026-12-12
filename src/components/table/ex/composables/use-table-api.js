@@ -88,6 +88,7 @@ export function useTableApi (host) {
       contentHeight: cur.contentHeight,
       rowHeight: cur.rowHeight,
       headHeight: cur.headHeight,
+
       // 单元格选中内省（additive 字段，消费方按需读取）
       selectedCell: host.selectedCell.value ? { ...host.selectedCell.value } : null,
       viewRows: { ...cur.viewRows },

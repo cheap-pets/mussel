@@ -32,6 +32,7 @@ export function createDragSession (modalVisible) {
     }
 
     activeRelease = release
+
     return release
   }
 

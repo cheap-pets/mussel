@@ -48,6 +48,7 @@ function isTransition (interceptor) {
 // 不扣账不触发，与浏览器 no-op 语义对齐。
 function settleRemove (el, type, capture, listener) {
   const bucket = ledger.get(el)?.get(type)?.[capture ? 'capture' : 'bubble']
+
   if (!bucket?.has(listener)) return
 
   const entry = bucket?.get(listener)
@@ -60,6 +61,7 @@ function settleRemove (el, type, capture, listener) {
 
   if (!buckets.bubble.size && !buckets.capture.size) {
     types.delete(type)
+
     if (!types.size) ledger.delete(el)
   }
 
@@ -146,6 +148,7 @@ export const EventInterceptor = {
   register (type, interceptor) {
     registeredInterceptors[type] = interceptor
   },
+
   // 注销只停止后续拦截：已由该类型 activate 的元素不会收到 deactivate。
   // 账本是 WeakMap，无法在此反查已入账元素，这些元素须由消费方显式
   // removeEventListener 释放，或由消费方自己的兜底机制（如 resize

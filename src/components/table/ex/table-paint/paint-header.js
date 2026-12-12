@@ -23,6 +23,7 @@ let measuringCtx = null
 
 const measureCached = createMeasureCache((text, font) => {
   measuringCtx.font = font
+
   return measuringCtx.measureText(text).width
 })
 
@@ -212,6 +213,7 @@ function paintHeaderColLines (ctx, state, layout, theme) {
 
   if (scrollStart < 0 || !layout.fixedCount) {
     paintHeaderColLineRange(ctx, state, theme, layout, cols, mode, strongBoundary)
+
     return
   }
 

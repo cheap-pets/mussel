@@ -75,6 +75,7 @@
 
     if (value) {
       model.value = inputValue.value = value
+
       return true
     }
 

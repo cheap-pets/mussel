@@ -383,6 +383,7 @@ export function createPainter ({ canvas } = {}) {
       if (immediate) return apply(base, prepared) != null
 
       pending.push(prepared)
+
       if (!rafId) rafId = requestAnimationFrame(flush)
 
       return true

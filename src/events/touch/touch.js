@@ -113,6 +113,7 @@ function clearGestureState (ctx) {
 function updateGestureState (event) {
   if (gs.activeElement && gs.activeElement !== this.el) {
     delete this.validRecognizers
+
     return
   }
 
@@ -155,6 +156,7 @@ function updateGestureState (event) {
     .map(touch => processed[touch.identifier])
 
   const recognized = this.recognize(event)
+
   if (touches.length === 0) {
     clearGestureState(this)
   } else if (!recognized) {
@@ -200,6 +202,7 @@ export function bind (el, options) {
   el.addEventListener('touchstart', ctx.updateGestureState, options)
   el.addEventListener('touchmove', ctx.updateGestureState, options)
   el.addEventListener('touchend', ctx.updateGestureState, options)
+
   // 系统打断（来电/通知中心/手势导航）发 touchcancel 而非 touchend，
   // 不监听则触摸状态残留、心跳链失去唯一清理入口
   el.addEventListener('touchcancel', ctx.updateGestureState, options)

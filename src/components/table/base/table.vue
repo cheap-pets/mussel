@@ -226,6 +226,7 @@
   // resize 后指示条跨度失效：重取 table 尺寸并隐藏，待下次 hover 重建
   const setHoverSize = debounce(100, () => {
     const table = tableEl.value
+
     if (!table) return
 
     hoverStyle['--hover-row-width'] = `${table.offsetWidth}px`
@@ -315,6 +316,7 @@
 
   const onResize = throttle(100, () => {
     const el = wrapEl.value
+
     if (!el) return
 
     const table = tableEl.value

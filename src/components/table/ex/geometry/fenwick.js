@@ -6,6 +6,7 @@ function buildFenwick (values) {
 
   for (let i = 1; i <= n; i++) {
     tree[i] += values[i - 1]
+
     const parent = i + (i & -i)
 
     if (parent <= n) tree[parent] += tree[i]
@@ -32,6 +33,7 @@ export function createFenwick (values) {
     add (index, delta) {
       for (let k = index + 1; k <= n; k += k & -k) tree[k] += delta
     },
+
     /** 前 count 项之和（count = 计入项数，非末项下标） */
     prefix (count) {
       let sum = 0
@@ -40,6 +42,7 @@ export function createFenwick (values) {
 
       return sum
     },
+
     /** 偏移定位（倍增下降）：前 pos 项和 ≤ offset 的最大 pos（∈ [0, n]） */
     findRowAtOffset (offset) {
       let pos = 0
@@ -56,6 +59,7 @@ export function createFenwick (values) {
 
       return pos
     },
+
     /** 整体重建 O(n)：同步 n/power/tree，支持变长入参 */
     rebuild (nextValues) {
       n = nextValues.length

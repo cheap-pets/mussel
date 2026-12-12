@@ -38,7 +38,8 @@
       if (color) {
         warn({
           component: 'Badge',
-          message: `props "${color}" are deprecated and will be removed in future versions. Use color="${color}" instead.`
+          message:
+            `props "${color}" are deprecated and will be removed in future versions. Use color="${color}" instead.`
         })
       }
 

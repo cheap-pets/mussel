@@ -123,6 +123,7 @@
     document.body.classList.remove('mu-resizing')
 
     if (previewed) emit('preview', false)
+
     abort()
     activeDrag = null
   }
@@ -154,6 +155,7 @@
           : clamp(size, sizeRange.min, sizeRange.max)
 
         emit('resizing', size ? `${size}px` : '')
+
         return
       }
 

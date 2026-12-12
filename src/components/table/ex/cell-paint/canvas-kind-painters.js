@@ -241,6 +241,7 @@ function drawButtonLink (ctx, button, text, width, x, centerY, record, theme, fo
 
   if (icon) {
     drawIconGlyph(ctx, icon, { x, centerY, size: BUTTON_ICON_SIZE, color: textColor, onLoad })
+
     // drawIconGlyph（cls 路径）改写 font，文本度量/绘制前重设
     ctx.font = font
   }
@@ -297,6 +298,7 @@ function drawButtonPill (
       color: textColor,
       onLoad
     })
+
     // drawIconGlyph（cls 路径）改写 font，文本度量/绘制前重设
     ctx.font = font
   }

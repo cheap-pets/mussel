@@ -136,6 +136,7 @@
 
     const style = pos === 'down'
       ? { top: `${mainRect.bottom + GAP}px` }
+
       // 上缘锚定基准上缘，宽度变化不漂移
       : { bottom: `${vh - mainRect.top + GAP}px` }
 
@@ -190,6 +191,7 @@
 
     const el = panelEl.value
     const anchorRect = anchor.value.getBoundingClientRect()
+
     // 间距基准取锚点所属容器（宿主菜单 / 上级弹层面板）rect
     const hostRect = anchor.value.closest('.mu-popup-menu, .mu-side-menu, .mu-menu')
       ?.getBoundingClientRect()
@@ -204,6 +206,7 @@
     // 先写回本层方向再递归子层，子层取到的继承方向时序正确
     position.value = pos
     el.setAttribute('position', pos)
+
     // 样式须同步写入 DOM 再递归：popupStyle 经响应式 patch 是异步的，
     // 子层重定位读父面板及其内锚点 rect 时会拿到父面板旧位置
     el.style.left = el.style.right = el.style.top = el.style.bottom = ''
@@ -228,6 +231,7 @@
   function delayHide (withAncestors) {
     clearHideTimer()
     hideTimer = setTimeout(hide, HIDE_DELAY)
+
     if (withAncestors) parentPopup?.delayHide(true)
   }
 

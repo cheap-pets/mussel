@@ -123,16 +123,21 @@
     recordsVersion: { type: Number, default: 0 },
     editable: { type: Boolean, default: false },
     resizable: { type: Boolean, default: false },
+
     // —— 合并单元格（入口 B）——
     // (info) => Record<string, number | { rowspan?, colspan? | 'rest' }> | null，
     // 每行调用一次返回该行作为主行的声明；列级入口 autoRowSpan 配在列定义上
     spanMethod: { type: Function, default: null },
+
     // —— 树模式 ——
     tree: { type: Boolean, default: false },
+
     // 树字段名配置 { key, parentKey }，缺省 { key: keyField ?? 'id', parentKey: 'parentId' }
     treeProps: Object,
+
     // 展开节点 key 受控数组（宽松受控，同 headerChecked 模式）
     treeExpandedKeys: Array,
+
     // 初始展开层级（0-based：level <= defaultExpandLevel 展开，-1 = 全收起，对齐 tree 组件）
     defaultExpandLevel: { type: Number, default: 0 }
   })
@@ -181,15 +186,18 @@
   const selectedKey = computed(() => resolveSelectedKey(props))
 
   const hover = shallowRef(null)
+
   // 条目悬停：{ row, col, kind, index, disabled } | null，
   // onPointerMove 经 resolveItemClick 求值；paintState.hoverItem 在 syncPaintState
   // 以本值归一（hoverMode none 恒 null）
   const hoverItem = shallowRef(null)
+
   // 格按钮悬停（两态色）：{ row, col } | null 锚格坐标，onPointerMove 经
   // isCellButtonHit 求值（与光标 pointer 判定同口径）；paintState.cellButtonHover
   // 在 syncPaintState 以本值归一（hoverMode none 恒 null）
   const cellButtonHover = shallowRef(null)
   const cursor = ref('default')
+
   // 单元格选中：{ row, col } | null 锚格坐标
   // （合并区域经 resolveSpanCell 归一）；paintState.selectedCell 在 syncPaintState
   // 同步，getLayoutInfo 暴露内省；useCellSelect 编排置清与键盘通道
@@ -202,8 +210,10 @@
 
   let painter = null
   let themeWatcher = null
+
   // 最近一次 relayout 统计（getLayoutInfo 暴露，调试面板显示）
   let lastRelayout = null
+
   // veil 编辑格行列：editor 控制器的 editing 不含 row/col，
   // 行列由壳承载；paintState.editingCell 在 syncPaintState 以本值归一
   let editingCellRef = null
@@ -280,10 +290,13 @@
     resolveRecordKey,
     cellEditableOf,
     genRecordKey,
+
     // useTreeRows 运行时提交通道（editor 步骤赋值前不触达）
     commit: () => host.editor.commit(),
+
     // 前向槽：useTreeRows immediate watch setup 期调用等价早退，useRelayout 后覆盖
     relayout: () => {},
+
     // tooltipEnabled computed 声明在 useTreeRows 之后（依赖 wiredColumns），
     // usePointer 运行时经本惰性键读取
     isTooltipEnabled: () => tooltipEnabled.value
@@ -292,12 +305,16 @@
   // 1. tooltip 壳级编排（须先于 useTreeRows：immediate tree watch 的运行时链路
   //    依赖 hideCellTooltip；tooltipAnchorEl 为模板 ref 绑定）
   const tooltipApi = useCellTooltip(host)
+
   Object.assign(host, tooltipApi)
+
   const { tooltipAnchorEl, tooltipController } = tooltipApi
 
   // 2. 树接线
   const treeApi = useTreeRows(host)
+
   Object.assign(host, treeApi)
+
   const {
     treeOptions,
     flatRows,
@@ -345,6 +362,7 @@
     getColumns: () => wiredColumns.value,
     getTreeIndents: () => treeIndentsOf(),
     getRecordsOffset: () => props.recordsOffset,
+
     // 精算快照失效维度：records 就地改值通知版本（合并 watch 不改）
     getRecordsVersion: () => props.recordsVersion,
     getTheme: () => themeWatcher?.snapshot,
@@ -388,12 +406,16 @@
 
   // 8. click 单一入口派发（表头/树槽/编辑按钮/条目/选中/check + 编辑开启）
   const clickApi = useCellClick(host)
+
   Object.assign(host, clickApi)
+
   const { onClick } = clickApi
 
   // 9. 指针交互（hover/hoverItem/cursor 已在 shell 声明并入 host，本步不回填）
   const pointerApi = usePointer(host)
+
   Object.assign(host, pointerApi)
+
   const { onPointerMove, onPointerLeave, onPointerDown } = pointerApi
 
   // 9.5 单元格选中（selectedCell 已在 shell 声明，本步不回填）：清除 watch 先于
@@ -403,8 +425,10 @@
 
   // 10. 布局重算/滚动/尺寸响应 + 三个源 watch；末尾覆盖 host.relayout 前向槽
   const relayoutApi = useRelayout(host)
+
   Object.assign(host, relayoutApi)
   host.relayout = relayoutApi.relayoutAndRedraw
+
   const { onScroll, onResize, yScrolled, yScrolledEnd, yOverflowed } = relayoutApi
 
   const isEmpty = computed(() => !props.records?.length)
@@ -449,12 +473,16 @@
 
   // 11. 实例生命周期（onMounted/onUnmounted 内部注册，首帧 nextTick(host.relayout)）
   const instancesApi = useTableInstances(host)
+
   Object.assign(host, instancesApi)
+
   const { refreshTheme } = instancesApi
 
   // 12. 暴露方法 + 选中 watch
   const apiApi = useTableApi(host)
+
   Object.assign(host, apiApi)
+
   const { scrollToRecord, getLayoutInfo, getThemeSnapshot, getCellRect } = apiApi
 
   // —— 单元格 tooltip 开关（title 列协议 v2：默认开启，title:false 显式关闭）：依赖 wiredColumns，留 useTreeRows 之后 ——
@@ -463,7 +491,9 @@
   // 控制器缺失的降级提示（utils/warn once 去重）
   watch(tooltipEnabled, enabled => {
     if (enabled && !tooltipController) {
-      devWarn('单元格 tooltip 默认开启（title 列协议），但 $mussel.tooltip 控制器不存在（宿主未安装 mussel 或未走完整 install），功能已关闭；如需显式关闭请配置列 title:false')
+      devWarn(
+        '单元格 tooltip 默认开启（title 列协议），但 $mussel.tooltip 控制器不存在（宿主未安装 mussel 或未走完整 install），功能已关闭；如需显式关闭请配置列 title:false'
+      )
     }
   }, { immediate: true })
 

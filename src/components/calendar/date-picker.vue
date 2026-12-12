@@ -34,6 +34,7 @@
   // 单选：在网格基础上为与 model 匹配的单元格追加 selected 标记。
   const cells = computed(() => {
     const selected = toDateObject(model.value)
+
     return data.value.map(cell =>
       cell.year === selected?.year &&
       cell.month === selected?.month &&

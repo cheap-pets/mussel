@@ -60,6 +60,7 @@
           component: 'CollapseGroup',
           message: 'Accordion mode allows only one expanded panel; defaultExpand="all" falls back to "first".'
         })
+
         if (items.value.length) expanded.value = [items.value[0].id]
       } else {
         expanded.value = items.value.map(it => it.id)

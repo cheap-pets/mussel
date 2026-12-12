@@ -118,6 +118,7 @@ function drawCanvasKindContent (
 ) {
   if (content.canvasKind === 'progress') {
     drawProgress(ctx, rect, content, { padding, theme, record, measure, centerY })
+
     return true
   }
 
@@ -136,6 +137,7 @@ function drawCanvasKindContent (
       row,
       colIndex
     })
+
     return true
   }
 

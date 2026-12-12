@@ -149,8 +149,15 @@ export function useSplitBox (component, props) {
   const currentSize = reactive({})
   const collapsed = reactive({ start: false, end: false })
 
-  const startSizeStyle = computed(() => ({ flexBasis: currentSize.start, display: collapsed.start ? 'none' : undefined }))
-  const endSizeStyle = computed(() => ({ flexBasis: currentSize.end, display: collapsed.end ? 'none' : undefined }))
+  const startSizeStyle = computed(() => ({
+    flexBasis: currentSize.start,
+    display: collapsed.start ? 'none' : undefined
+  }))
+
+  const endSizeStyle = computed(() => ({
+    flexBasis: currentSize.end,
+    display: collapsed.end ? 'none' : undefined
+  }))
 
   function init (startSize, endSize) {
     initialSize.start = currentSize.start = resolveSize(startSize)
@@ -172,6 +179,7 @@ export function useSplitBox (component, props) {
   function resize (target, size) {
     // 收拢（空尺寸）不清除尺寸记录：保留收拢前宽度，展开时恢复
     if (size) currentSize[target] = size
+
     updateCollapsed(target, size)
   }
 

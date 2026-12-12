@@ -8,8 +8,17 @@ import {
   TAG_PADDING_X,
   TAG_RADIUS
 } from '../shared/constants'
+
+import {
+  fontFamilyOf,
+  measureOf,
+  centeredTextAnchor,
+  centeredGlyphAnchor,
+  linkUnderlineY,
+  cellLineHeightOf
+} from './cell-text'
+
 import { ellipsize, cellFontOf } from '../shared/text-wrap'
-import { fontFamilyOf, measureOf, centeredTextAnchor, centeredGlyphAnchor, linkUnderlineY, cellLineHeightOf } from './cell-text'
 import { requestImage, drawIconGlyph } from './icon-image'
 
 // 条目字体 12px（镜像 tag.scss font-size；单文件消费，不入 constants）
@@ -156,6 +165,7 @@ function tagOverflowPlanOf (ctx, items, widths, gap, contentWidth, measure, them
         pillText,
         pillWidth,
         groupWidth: prefix + pillWidth,
+
         // 与 cell-tooltip.joinTooltipText 同口径（'；' join、滤空）；不跨文件
         // import——cell-tooltip 已 import 本模块，反向成环
         title: items.slice(k)
@@ -294,6 +304,7 @@ function drawIconItem (ctx, item, x, centerY, { maxWidth, theme, onImageLoad, ro
     x,
     centerY,
     size: Math.min(item.size, maxWidth),
+
     // 色名查表，缺省/未知回退 textColor（drawDisplayText 同口径）
     color: (item.color && theme?.colors?.[item.color]?.color) || theme?.textColor,
     onLoad: onImageLoad ? () => onImageLoad(row, colIndex) : undefined

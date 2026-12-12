@@ -56,6 +56,7 @@
 
   function scrollBy (distance) {
     const el = containerRef.value
+
     if (!el) return false
 
     const key = props.vertical ? 'scrollTop' : 'scrollLeft'
@@ -70,6 +71,7 @@
 
   function refreshOverflow () {
     const el = containerRef.value
+
     if (!el) return
 
     const [position, maxPosition] = props.vertical
@@ -83,6 +85,7 @@
 
   function isAtEdge (direction) {
     const el = containerRef.value
+
     if (!el) return true
 
     const [position, maxPosition] = props.vertical
@@ -97,6 +100,7 @@
   // 将子元素滚入可视区：滚出近端对齐近端，滚出远端对齐远端，已在区内则不动
   function scrollIntoView (el) {
     const container = containerRef.value
+
     if (!el || !container?.contains(el)) return
 
     const [startKey, endKey, positionKey] = props.vertical
@@ -125,6 +129,7 @@
   // 纵向取 top/bottom、横向取 left/right，映射成统一的 start→end 主轴区间
   function getMainAxisRanges () {
     const el = containerRef.value
+
     if (!el) return null
 
     const [startKey, endKey] = props.vertical
@@ -136,6 +141,7 @@
 
     for (const child of el.firstElementChild?.children ?? []) {
       const rect = child.getBoundingClientRect()
+
       items.push({ start: rect[startKey], end: rect[endKey] })
     }
 
@@ -150,9 +156,11 @@
   function getForwardDistance ({ viewEnd, items }) {
     for (let i = 0; i < items.length; i++) {
       const { end } = items[i]
+
       if (end <= viewEnd + PIXEL_EPSILON) continue
 
       const gap = items[i + 1] ? items[i + 1].start - end : 0
+
       return end + gap - viewEnd
     }
 
@@ -163,9 +171,11 @@
   function getBackwardDistance ({ viewStart, items }) {
     for (let i = items.length - 1; i >= 0; i--) {
       const { start } = items[i]
+
       if (start >= viewStart - PIXEL_EPSILON) continue
 
       const gap = i > 0 ? start - items[i - 1].end : 0
+
       return viewStart - start + gap
     }
 
@@ -174,6 +184,7 @@
 
   function getStepDistance (direction) {
     const el = containerRef.value
+
     if (!el) return 0
 
     const rects = getMainAxisRanges()
@@ -183,6 +194,7 @@
 
     // 无可对齐子元素时按容器尺寸回退
     const size = props.vertical ? el.clientHeight : el.clientWidth
+
     return Math.max(40, size * 0.6)
   }
 
@@ -218,6 +230,7 @@
     // 直接按位置判断边界：单帧小位移可能被像素舍入吞掉，不能作为边界依据
     if (isAtEdge(scrollDirection)) {
       stopScroll()
+
       return
     }
 

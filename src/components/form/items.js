@@ -27,6 +27,7 @@ const CUSTOM = {
   check: v => v?.is,
   build: v => {
     const { is, text, ...attrs } = v
+
     return { type: 'custom', is, attrs, text }
   }
 }
@@ -35,6 +36,7 @@ const FIELD = {
   check: v => v?.prop,
   build: v => {
     const { is, ...attrs } = v
+
     return { type: 'field', is: 'mu-form-field', attrs }
   }
 }
@@ -53,6 +55,7 @@ function useItems (props, itemTypes) {
 
       if (type) {
         const item = type.build(el)
+
         item.key = keyGen(el)
         result.push(item)
       }

@@ -29,12 +29,14 @@ export function createProbe (host) {
 /** 颜色变量：赋给 color 求值，返回 'rgb(r, g, b)' / 'rgba(...)'，canvas fillStyle 直接可用 */
 export function readVar (probe, name) {
   probe.style.color = `var(${name})`
+
   return getComputedStyle(probe).color
 }
 
 /** 尺寸变量：赋给 height 求值，返回 px 数（变量未定义或非法时回退 0） */
 export function readPx (probe, name) {
   probe.style.height = `var(${name})`
+
   return parseFloat(getComputedStyle(probe).height) || 0
 }
 
@@ -100,6 +102,7 @@ function readColors (probe) {
 export function readSnapshot (probe) {
   return {
     textColor: readVar(probe, '--mu-text-color-normal'),
+
     // 柔和文字色（--mu-text-color-soft）：格按钮默认态图标色（20261108）
     textColorSoft: readVar(probe, '--mu-text-color-soft'),
     textColorMuted: readVar(probe, '--mu-text-color-muted'),
@@ -121,6 +124,7 @@ export function readSnapshot (probe) {
     headHeight: readPx(probe, '--head-row-height'),
     cellPadding: readPx(probe, '--cell-padding'),
     cellLineHeight: readPx(probe, '--cell-line-height'),
+
     // button pill 高度：未定义 → 0，消费侧 buttonHeightOf 回退
     controlHeightSmall: readPx(probe, '--mu-control-height-small'),
     colors: readColors(probe)
@@ -194,6 +198,7 @@ export function createMeasureCache (measure) {
     const width = measure(text, font)
 
     if (cache.size >= MEASURE_CACHE_LIMIT) cache.clear()
+
     cache.set(key, width)
 
     return width
@@ -208,6 +213,7 @@ export function createTextMeasurer () {
 
   return createMeasureCache((text, font) => {
     ctx.font = font
+
     return ctx.measureText(text).width
   })
 }
@@ -293,6 +299,7 @@ export function createThemeWatcher ({ probeHost, componentRoot, onChange }) {
 
   const scheduleRefresh = (reason) => {
     if (scheduled) return
+
     scheduled = true
     requestAnimationFrame(() => applyChange(reason))
   }

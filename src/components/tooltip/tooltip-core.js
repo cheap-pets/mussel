@@ -19,6 +19,7 @@ export const SYNC_FIELDS = ['content', 'placement', 'trigger', 'arrow', 'disable
 function resolveOptions (value) {
   if (isString(value)) return { content: value }
   if (isObject(value)) return value
+
   return {}
 }
 
@@ -76,6 +77,7 @@ export function createTooltipController (app) {
     // disabled / 空 content：隐藏不再触发；仅当显示中的就是该锚点时才 hide
     if (disabled || content == null || content === '') {
       if (state.anchor === anchor && state.visible) hide()
+
       return
     }
 
@@ -179,6 +181,7 @@ export function createTooltipAnchorHandlers (controller, getAnchor, getOptions) 
     },
     mouseleave () {
       clearShowTimer()
+
       if (currentTrigger() === 'hover') controller.delayHide()
     },
     focusin () {

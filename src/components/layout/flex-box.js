@@ -17,7 +17,10 @@ export default {
     },
     justifyContent: {
       type: String,
-      validator: v => !v || ['start', 'end', 'left', 'right', 'baseline', 'center', 'stretch', 'flex-start', 'flex-end', 'space-around', 'space-between', 'space-evenly'].includes(v)
+      validator: v => !v || [
+        'start', 'end', 'left', 'right', 'baseline', 'center', 'stretch',
+        'flex-start', 'flex-end', 'space-around', 'space-between', 'space-evenly'
+      ].includes(v)
     }
   },
   computed: {

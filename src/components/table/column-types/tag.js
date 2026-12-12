@@ -9,6 +9,7 @@ export const TagColumn = {
     function valueToTags (record, value) {
       if (value != null) {
         return Array.isArray(value)
+
           // 对象元素原样保留（可带 caption/color/pill/flat），字符串/数字元素仍包
           // { caption: el }
           ? value.map(el => (el != null && typeof el === 'object' ? el : { caption: el }))
@@ -83,6 +84,7 @@ export const TagColumn = {
           const name = color || 'gray'
 
           itemClass.push(`text-${name}`, `bg-${name}-translucent`)
+
           if (pill) itemClass.push('mu-tag--pill')
           if (flat) itemClass.push('mu-tag--flat')
         }

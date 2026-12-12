@@ -55,6 +55,7 @@ export function usePaintState (host) {
     cellButtonHover: null,
     editingCell: null,
     resizeGuideX: null,
+
     // { row, col } | null 锚格坐标
     selectedCell: null
   }
@@ -88,13 +89,16 @@ export function usePaintState (host) {
     paintState.orderBy = props.orderBy
     paintState.placeholder = props.placeholder
     paintState.hover = host.hover.value
+
     // hoverMode none 总开关归一：条目 hover 色在表体 pass（drawCell）绘制，
     // 不经 paintOverlay 的 hoverMode 门控，切到 none 后（指针不动）须由本处立即置 null
     paintState.hoverItem = props.hoverMode === 'none' ? null : host.hoverItem.value
+
     // 格按钮两态色同受总开关归一（同 hoverItem 口径）
     paintState.cellButtonHover = props.hoverMode === 'none' ? null : host.cellButtonHover.value
     paintState.editingCell = host.getEditingCellRef()
     paintState.resizeGuideX = host.resizeGuideX.value
+
     // 与 hover 同级原地同步
     paintState.selectedCell = host.selectedCell.value
     paintState.theme = host.getThemeWatcher()?.snapshot ?? paintState.theme

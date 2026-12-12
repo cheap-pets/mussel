@@ -156,6 +156,7 @@ export function computeViewCols ({ scrollLeft = 0, viewW = 0, colLefts, fixedLef
 
   // 起点：包含左缘跨窗的列，但不低于固定列数（固定列由固定区绘制）
   const start = clamp(lastIndexAtMost(lefts, windowLeft), fixed, n)
+
   // 终点（排他）：第一个左缘达到窗口右缘的列
   const end = clamp(firstIndexAtLeast(lefts, windowLeft + viewW), start, n)
 
@@ -335,6 +336,7 @@ export function relayout ({
     rowGeometry: geometry,
     stickyWidth: containerWidth,
     stickyHeight: containerHeight,
+
     // spacer 与 __sticky 为流内兄弟（机制见 table-ex.scss）：纵向两元素高相加
     // = 内容总高，只补差值；横向滚动范围由最宽元素撑出，须给全宽
     spacerWidth: spacerWidthOf(colsWidth, containerWidth),

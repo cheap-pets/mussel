@@ -28,6 +28,7 @@ export function useDateGrid (model, props) {
   // 按一周起始日轮转星期表头（基准数组固定以周日开头）。
   function rotateDays (arr) {
     const d = props.weekStartsOn ?? 0
+
     return d ? [...arr.slice(d), ...arr.slice(0, d)] : arr
   }
 
@@ -89,6 +90,7 @@ export function useDateGrid (model, props) {
     while (true) {
       const v = i - offset
       const rowIndex = Math.floor((i - 1) / 7)
+
       cells.push(buildCell(v, rowIndex))
 
       if (i % 7 === 0 && v >= count) break

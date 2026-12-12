@@ -48,6 +48,7 @@ function domItemOf (button, { isLink, showTitle, columnRef, record, emit }) {
   if (!hasCaption && !resolveIconEntry(icon)) return null
 
   const name = resolveColorName(color, record)
+
   // disabled 判定同 canvas isTruthyAttr：非 null 且非 false
   const isDisabled = disabled != null && disabled !== false
 
@@ -78,6 +79,7 @@ export const ButtonColumn = {
 
     const isLink = column.link === true
     const showTitle = column.title === true
+
     // payload column 回原始引用：canvas prepareColumn 产物挂 _raw（ex/cell-content.js）
     const columnRef = column._raw ?? column
 

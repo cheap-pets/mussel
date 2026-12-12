@@ -16,6 +16,7 @@ export function walkTo (target, items) {
 
     if (item.items?.length) {
       const sub = walkTo(target, item.items)
+
       if (sub.length) return [item, ...sub]
     }
   }

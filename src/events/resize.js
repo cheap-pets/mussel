@@ -34,6 +34,7 @@ function activate (el) {
 
   st.observed = true
   st.dormant = false
+
   if (el.isConnected) st.seenConnected = true
 
   observer?.observe(el)
@@ -66,6 +67,7 @@ function sweepRef (ref) {
 
   if (!st.observed && !st.dormant) {
     st.inRefs = false
+
     return false
   }
 

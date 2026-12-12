@@ -13,6 +13,7 @@ export function attach (el) {
   if (ctxMap.has(el)) return
 
   const ctx = {}
+
   ctxMap.set(el, ctx)
 
   // throttle 创建即登记，detach 时统一 cancel，避免新增节流器后漏清理
@@ -20,7 +21,9 @@ export function attach (el) {
 
   function createThrottle (delay, callback) {
     const instance = throttle(delay, callback)
+
     ctx.throttles.push(instance)
+
     return instance
   }
 
@@ -152,6 +155,7 @@ export function attach (el) {
 
     // 还原 attach 对元素本身做的修改
     el.classList.remove('mu-scrollbar')
+
     if (ctx.positionWasSet) el.style.position = ''
 
     delete ctx.elements

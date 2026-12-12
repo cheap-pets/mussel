@@ -204,33 +204,12 @@ function resolveTooltipCustomTitle (col, record) {
   return text === '' ? null : { content: text, overflowOnly: false }
 }
 
-/**
- * 单元格 tooltip 求值（title 列协议）。内部先 resolveCellContent（只读，emit 传 noop）。
- * @param {Object} col prepareColumn 产物（读 col.title / col._title / col._maxItems /
- *   col._maxLines / col._resolveMaxLines / col.type）
- * @param {Object} params
- * @param {*} params.record 命中行记录（合并区域 = 锚行记录，hit 已归一）
- * @param {Number} params.recordNumber 含 recordsOffset 的显示行号
- * @param {Number} params.contentWidth 内容区宽（格宽 − padding×2 − 树列缩进，壳预算）
- * @param {Number} params.contentHeight 内容区高（格矩形高 − ROW_TOP_INSET，drawCell box 同式；
- *   仅 img 条目宽 imageLayoutSize 消费）
- * @param {Number|null} [params.regionHeight] 合并区域矩形高（钳制 maxLines，与绘制同式）
- * @param {Function} params.measure 测量回调（measureFn，走缓存）
- * @returns {{ content: String, overflowOnly: Boolean, overflow: Boolean } | null}
- *   title:false/''/0、progress・check・img、全文为空 → null（未设置 title 视为默认开启）
- */
-export function resolveCellTooltip (
+/** 自动形态（未设置/true）主体：无可提示文本源的类型直接排除，resolveCellContent
+    后按 canvasKind / items 分发（ctx 形状见 resolveCellTooltip JSDoc） */
+function resolveTooltipAuto (
   col,
   { record, recordNumber, contentWidth, contentHeight, regionHeight, theme, measure, wrapCache }
 ) {
-  const raw = col.title
-
-  // title 协议 v2（默认开启）：未设置/true → 溢出才显示全文；false/''/0 → 不提示
-  // （''/0 维持旧口径，防 String(0) 幻影）；String/Function → 恒显示自定义文本
-  if (raw === false || raw === '' || raw === 0) return null
-  if (!isAutoTitle(raw)) return resolveTooltipCustomTitle(col, record)
-
-  // 以下自动路径不变（true 形态原逻辑）：无可提示文本源的类型直接排除
   if (col.type === 'check') return null
 
   const content = resolveCellContent(col, { record, recordNumber, emit: TOOLTIP_NOOP })
@@ -250,4 +229,30 @@ export function resolveCellTooltip (
   }
 
   return resolveTooltipText(col, record, content.text, { ...overflowParams, regionHeight, wrapCache })
+}
+
+/**
+ * 单元格 tooltip 求值（title 列协议）。内部先 resolveCellContent（只读，emit 传 noop）。
+ * @param {Object} col prepareColumn 产物（读 col.title / col._title / col._maxItems /
+ *   col._maxLines / col._resolveMaxLines / col.type）
+ * @param {Object} ctx
+ * @param {*} ctx.record 命中行记录（合并区域 = 锚行记录，hit 已归一）
+ * @param {Number} ctx.recordNumber 含 recordsOffset 的显示行号
+ * @param {Number} ctx.contentWidth 内容区宽（格宽 − padding×2 − 树列缩进，壳预算）
+ * @param {Number} ctx.contentHeight 内容区高（格矩形高 − ROW_TOP_INSET，drawCell box 同式；
+ *   仅 img 条目宽 imageLayoutSize 消费）
+ * @param {Number|null} [ctx.regionHeight] 合并区域矩形高（钳制 maxLines，与绘制同式）
+ * @param {Function} ctx.measure 测量回调（measureFn，走缓存）
+ * @returns {{ content: String, overflowOnly: Boolean, overflow: Boolean } | null}
+ *   title:false/''/0、progress・check・img、全文为空 → null（未设置 title 视为默认开启）
+ */
+export function resolveCellTooltip (col, ctx) {
+  const raw = col.title
+
+  // title 协议 v2（默认开启）：未设置/true → 溢出才显示全文；false/''/0 → 不提示
+  // （''/0 维持旧口径，防 String(0) 幻影）；String/Function → 恒显示自定义文本
+  if (raw === false || raw === '' || raw === 0) return null
+  if (!isAutoTitle(raw)) return resolveTooltipCustomTitle(col, ctx.record)
+
+  return resolveTooltipAuto(col, ctx)
 }

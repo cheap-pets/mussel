@@ -93,6 +93,7 @@
 
   function scrollToCenter (key, v) {
     const el = body.value?.querySelector(`.mu-time-picker__${key}-col > a[data-key="${v}"]`)
+
     if (!el) return
 
     const col = el.parentElement
@@ -111,10 +112,12 @@
     const padEnd = 2
 
     let idx = Math.round((col.scrollTop + (col.clientHeight - cell) / 2) / cell)
+
     // 钳位到有效数据项范围，避免越界取到空占位项。
     idx = Math.max(padStart, Math.min(idx, len - padEnd - 1))
 
     const v = Number(col.children[idx].textContent)
+
     if (Number.isNaN(v)) return
 
     time[key] = v
@@ -142,6 +145,7 @@
   // immediate 分支仅同步 time，定位交给 onMounted（此时 DOM 已挂载）。
   watch(model, value => {
     Object.assign(time, toTimeObject(value))
+
     if (!internalChange) nextTick(updatePosition)
   }, { immediate: true })
 

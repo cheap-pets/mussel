@@ -21,8 +21,10 @@ let glyphContainer = null
 
 // status === 'pending' 的条目（两跳重试调度覆盖全体）
 const pendingSet = new Set()
+
 // ready 但字体未就绪的条目（document.fonts.ready 单次统一 flush，tofu 替换重绘）
 const fontPendingSet = new Set()
+
 // whenGlyphReady 登记的一次性回调队列（条目 → callbacks）
 const readyCallbacks = new Map()
 
@@ -137,6 +139,7 @@ function runGlyphRetry () {
 
   if (!pendingSet.size) {
     retryScheduled = false
+
     return
   }
 

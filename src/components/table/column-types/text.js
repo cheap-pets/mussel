@@ -38,6 +38,7 @@ export const TextColumn = {
     const getLineClamp = ensureFn(column.multiline ? column.lineClamp : 1)
     const showTitle = column.title === true || null
     const getColor = ensureFn(column.color)
+
     // link: true 按 link 样式渲染：链色缺省 primary、DOM 产物追加
     // mu-table__cell-link（cursor + hover 下划线）；canvas 产物携带 link 门控字段，
     // drawDisplayText 悬停谱系取色 + 下划线 + pointer 光标；点击仍走 cell-click
@@ -50,6 +51,7 @@ export const TextColumn = {
 
       const text = value
       const rawColor = getColor(record, value) || null
+
       // link 列链色缺省 primary；非 link 列保持原色
       const color = isLink ? (rawColor || 'primary') : rawColor
       const title = showTitle && text

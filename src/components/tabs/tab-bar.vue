@@ -90,6 +90,7 @@
     activeTab,
     name => {
       const el = name && tabButtonEls.get(name)
+
       if (el) scrollAreaRef.value?.scrollIntoView(el)
     },
     { flush: 'post' }

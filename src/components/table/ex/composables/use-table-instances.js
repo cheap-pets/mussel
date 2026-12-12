@@ -72,6 +72,7 @@ export function useTableInstances (host) {
     host.setThemeWatcher(createThemeWatcher({
       probeHost: host.stickyEl.value,
       componentRoot: host.rootEl.value,
+
       // 主题刷新（暗色切换 / DPR 变化 / refreshTheme）：链路见 onThemeChange
       onChange: () => onThemeChange()
     }))

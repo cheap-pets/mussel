@@ -28,6 +28,7 @@ function mappingTextOf (value) {
 export function selectOptionsFromMappings (mappings) {
   return Object
     .entries(mappings || {})
+
     // 'default' 为兜底映射键（createDisplayMapper 未命中时使用），不是真实选项
     .filter(([key]) => key !== 'default')
     .map(([value, v]) => ({ value, label: mappingTextOf(v) }))

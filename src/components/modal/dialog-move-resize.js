@@ -150,6 +150,7 @@ export function useDialogMoveResize ({ props, dialogEl, maskEl, maximized, modal
 
       if (!materialized) {
         if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return
+
         materialize()
       }
 

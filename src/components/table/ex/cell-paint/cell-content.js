@@ -75,6 +75,7 @@ export function prepareColumn (column, { placeholder } = {}) {
   col._align = align ?? 'left'
   col._text = ensureFn(column.text)
   col._value = ensureFn(column.value)
+
   // title 列协议（tooltip 求值闭包，base/table.vue internalColumns 的 _title 同款；
   // 原始字段经 {...column} 保留，resolveTooltipTarget 仅按 title === false 显式关闭门控）
   col._title = ensureFn(column.title)
@@ -82,6 +83,7 @@ export function prepareColumn (column, { placeholder } = {}) {
   col._maxLines = column.maxLines != null ? clampLimit(column.maxLines, null) : null
   col._maxItems = clampLimit(column.maxItems ?? MAX_LINES_LIMIT, MAX_LINES_LIMIT)
   col._isTreeColumn = column.treeNode === true
+
   // 合并单元格列级声明：true（显示值键）| string 字段键 | Function 键，
   // spans.buildSpans 消费（spans.js 不 import 本模块，取值链自持）
   col._autoRowSpan = column.autoRowSpan

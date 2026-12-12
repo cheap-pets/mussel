@@ -16,7 +16,15 @@
  */
 import { nextTick, watch } from 'vue'
 
-import { resolveCellClick, resolveCellClickOpen, resolveHeaderClick, resolveItemClick, resolveTreeToggle, isCappedDotsItem } from '../interaction/click-resolve'
+import {
+  resolveCellClick,
+  resolveCellClickOpen,
+  resolveHeaderClick,
+  resolveItemClick,
+  resolveTreeToggle,
+  isCappedDotsItem
+} from '../interaction/click-resolve'
+
 import { readCellValue } from '../../utils'
 import { regionAt, spanRectOf } from '../spans/spans'
 import { computeEditorStyle } from '../editing/editor-geometry'
@@ -252,6 +260,7 @@ export function useCellClick (host) {
         [item.kind === 'link' ? 'item' : item.kind]: '...',
         recordIndex: row
       })
+
       return
     }
 
@@ -323,6 +332,7 @@ export function useCellClick (host) {
     host.setEditingCellRef({ row: hit.rowIndex, col: hit.colIndex })
 
     if (prevCell) host.invalidate({ cell: prevCell })
+
     host.invalidate({ cell: host.getEditingCellRef() })
   }
 

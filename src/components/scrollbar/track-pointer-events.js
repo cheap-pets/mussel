@@ -13,6 +13,7 @@ export function onTrackXPointerDown (event, el, ctx) {
 
   function updateScrollLeft (x) {
     if (ctx.ratioX <= 0) return
+
     el.scrollLeft = Math.max(Math.min(x - halfWidth, max), 0) / ctx.ratioX
   }
 
@@ -59,6 +60,7 @@ export function onTrackYPointerDown (event, el, ctx) {
 
   function updateScrollTop (y) {
     if (ctx.ratioY <= 0) return
+
     el.scrollTop = Math.max(Math.min(y - halfHeight, max), 0) / ctx.ratioY
   }
 

@@ -32,6 +32,7 @@ async function runPopupSequence ({ visible, ready, popupStyle, panelEl, updatePo
 
   if (!visible.value) {
     el.style.transition = null
+
     return
   }
 
@@ -67,6 +68,7 @@ export function usePopupRunner (visible, panelEl, updatePosition) {
     // 首次 show 的同步窗口内面板未挂载，无 DOM 可收尾；
     // 编舞（runPopupSequence）在 nextTick 后的守卫处自然中止
     const el = panelEl.value
+
     if (!el) return
 
     const duration = getTransitionDuration(el)
@@ -106,6 +108,7 @@ export function createPopupCoordinator () {
       target()?.onCaptureEscKeyDown?.(event)
     }
   }
+
   const onCaptureWindowResize = () => target()?.onCaptureWindowResize?.()
   const onCaptureScroll = event => target()?.onCaptureScroll?.(event)
   const onCaptureWindowBlur = () => target()?.onCaptureWindowBlur?.()

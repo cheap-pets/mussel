@@ -41,7 +41,6 @@ const icons = {
   copy: copyIcon,
   cut: cutIcon,
   delete: deleteIcon,
-  more: dotsIcon,
   lock: lockIcon,
   lockOpen: lockOpenIcon,
   table: tableIcon,

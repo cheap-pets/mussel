@@ -5,6 +5,7 @@ import { editorRectOf, editorGridlineFlagsOf, cellButtonRectOf } from '../editin
 import { resolveIconEntry } from '../../column-types/icon'
 import { expandableAt, isExpandedKey } from '../shared/tree.js'
 import { isSamePoint } from '../shared/cell-identity.js'
+
 import {
   TREE_INDENT,
   CELL_PADDING_FALLBACK,
@@ -13,7 +14,17 @@ import {
   CELL_BUTTON_AREA,
   CELL_BUTTON_ICON_SIZE
 } from '../shared/constants.js'
-import { viewportColX, viewportRowY, contentRightXOf, contentBottomYOf, rowsOf, recordKeyOf, withClip } from './paint-utils'
+
+import {
+  viewportColX,
+  viewportRowY,
+  contentRightXOf,
+  contentBottomYOf,
+  rowsOf,
+  recordKeyOf,
+  withClip
+} from './paint-utils'
+
 import { regionAt, spanRectOf } from '../spans/spans.js'
 
 /** 树箭头 hover 主色：hover 命中树形列父行格时，覆盖层以主色重画箭头三角盖住
@@ -35,6 +46,7 @@ function paintTreeArrowAccent (ctx, state) {
   const padding = theme?.cellPadding || CELL_PADDING_FALLBACK
   const level = flatInfo.levels?.[hover.row] ?? 0
   const x = viewportColX(state.layout, hover.col) + padding + level * TREE_INDENT
+
   // 首行行框槽位锚中点原式（与 cell-painters 内容锚差 0.5px）；不用 heightAt/2
   // ——超高行中两分区会错位出双层边
   const centerY = viewportRowY(state.layout, hover.row) + ROW_TOP_INSET + (rowHeight - ROW_TOP_INSET) / 2
@@ -126,6 +138,7 @@ function strokeBodyFrame (ctx, state, col, rect, strokeStyle) {
 
   ctx.strokeStyle = strokeStyle
   ctx.lineWidth = 1
+
   const clipX0 = col < layout.fixedCount ? 0 : layout.fixedWidth
 
   withClip(

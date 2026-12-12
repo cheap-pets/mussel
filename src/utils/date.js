@@ -35,6 +35,7 @@ function replaceByPatterns (str, patterns) {
 
       if (matched) {
         const token = matched[1]
+
         str = str.replace(token, String(patterns[p]).padStart(token.length, '0'))
       }
     })
@@ -178,8 +179,10 @@ export function toQuarterString (year, quarter, format = 'yyyy-Qq') {
  */
 function getISOWeek (date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+
   // 将当天对齐到本周周四：ISO 周序号以周四所属年份为准。
   const day = d.getUTCDay() || 7
+
   d.setUTCDate(d.getUTCDate() + 4 - day)
 
   const year = d.getUTCFullYear()
@@ -259,6 +262,7 @@ export function toWeekString (year, week, format = 'yyyy-Www', options = {}) {
 
   if (date && /[Mm]/.test(format)) {
     const month = date.getMonth() + 1
+
     str = str
       .replace(/MM/g, String(month).padStart(2, '0'))
       .replace(/M/g, month)

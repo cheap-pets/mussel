@@ -59,6 +59,7 @@ export function useCellSelect (host) {
     host.selectedCell.value = next
 
     if (prev) host.invalidate({ cell: prev })
+
     host.invalidate({ cell: next })
   }
 
@@ -134,6 +135,7 @@ export function useCellSelect (host) {
     document.removeEventListener('keydown', onKeydown)
     document.addEventListener('keydown', onKeydown)
   }
+
   const detach = () => {
     document.removeEventListener('keydown', onKeydown)
   }

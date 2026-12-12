@@ -15,6 +15,7 @@ export function autoIncrementKeyBuilder () {
 
   function newKey (v) {
     map.set(v, i)
+
     return i++
   }
 
@@ -28,7 +29,9 @@ export function UUIDKeyBuilder () {
 
   function newKey (v) {
     const key = crypto.randomUUID()
+
     map.set(v, key)
+
     return key
   }
 

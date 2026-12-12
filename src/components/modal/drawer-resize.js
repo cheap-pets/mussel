@@ -38,6 +38,7 @@ export function useDrawerResize ({ props, drawerEl, maskEl, modalVisible, userSi
     if (event.button !== 0) return
 
     const { axis, sign, cursor } = resizeMap[props.position] || {}
+
     if (!axis) return
 
     event.currentTarget.setPointerCapture(event.pointerId)

@@ -11,6 +11,7 @@ export function measureOf (ctx, measure) {
 
   return (text, font) => {
     ctx.font = font
+
     return ctx.measureText(text).width
   }
 }
@@ -56,7 +57,9 @@ function inkHalfDiffOffsetOf (ctx, text) {
   const prevBaseline = ctx.textBaseline
 
   ctx.textBaseline = 'alphabetic'
+
   const metrics = ctx.measureText(text)
+
   ctx.textBaseline = prevBaseline
 
   const ascent = metrics?.actualBoundingBoxAscent
@@ -78,7 +81,9 @@ function probeTextMetricsCapable (ctx) {
   const prevBaseline = ctx.textBaseline
 
   ctx.textBaseline = 'alphabetic'
+
   const metrics = ctx.measureText(CJK_PROBE_CHAR)
+
   ctx.textBaseline = prevBaseline
 
   return Number.isFinite(metrics?.actualBoundingBoxAscent) && Number.isFinite(metrics?.actualBoundingBoxDescent)
@@ -156,6 +161,7 @@ export function textAnchorX (rect, align, padding, rightInset) {
 function alignedLeftX (align, anchorX, width) {
   if (align === 'center') return anchorX - width / 2
   if (align === 'right') return anchorX - width
+
   return anchorX
 }
 
@@ -192,6 +198,7 @@ function drawWrappedText (ctx, rect, display, align, {
     }
 
     if (lineWidth > widest) widest = lineWidth
+
     y += lineHeight
   }
 

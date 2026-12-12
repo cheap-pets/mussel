@@ -25,6 +25,7 @@
     if (start != null && tail != null) return `${start} / ${tail}`
     if (start != null) return `${start}`
     if (span) return tail
+
     return end == null ? null : `auto / ${tail}`
   }
 

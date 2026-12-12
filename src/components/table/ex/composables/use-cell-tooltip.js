@@ -44,9 +44,11 @@ function findPlusEntry (itemHits, cell) {
  */
 export function useCellTooltip (host) {
   const $mussel = inject('$mussel', null)
+
   // 控制器缺失（宿主未走完整 install / SSR）→ 优雅降级为无 tooltip（调度短路）
   const tooltipController = $mussel?.tooltip
   const tooltipAnchorEl = shallowRef()
+
   // 当前去重键 { row, col } | null（格身份比较，isSamePoint 与 hover 同源）
   let tooltipCell = null
   let tooltipShowTimer = 0
@@ -95,10 +97,9 @@ export function useCellTooltip (host) {
     return (host.flatRows.value.levels?.[row] ?? 0) * TREE_INDENT + TREE_INDENT
   }
 
-  /** tooltip 求值上下文：layout/主题/测量/折行缓存/列/行记录任一缺失 → null（失效）；
-      params 按 drawCell box 同式预算内容区宽高（格宽 − padding×2 − 树缩进 /
-      格高 − ROW_TOP_INSET），rect = 命中格（合并区域）视口矩形 */
-  function tooltipContextOf (cell) {
+  /** tooltip 求值前置引用集：layout/列/行记录/主题观察/测量/折行缓存任一缺失 →
+      null（上下文失效） */
+  function tooltipBaseContextOf (cell) {
     const cur = host.layout.value
     const col = host.wiredColumns.value[cell.col]
     const record = host.displayRows.value?.[cell.row]
@@ -108,6 +109,17 @@ export function useCellTooltip (host) {
 
     if (!cur || !themeWatcher || !measureFn || !wrapCacheObj || !col || record == null) return null
 
+    return { cur, col, record, themeWatcher, measureFn, wrapCacheObj }
+  }
+
+  /** tooltip 求值上下文：params 按 drawCell box 同式预算内容区宽高（格宽 −
+      padding×2 − 树缩进 / 格高 − ROW_TOP_INSET），rect = 命中格（合并区域）视口矩形 */
+  function tooltipContextOf (cell) {
+    const base = tooltipBaseContextOf(cell)
+
+    if (!base) return null
+
+    const { cur, col, record, themeWatcher, measureFn, wrapCacheObj } = base
     const snapshot = themeWatcher.snapshot
     const padding = snapshot?.cellPadding || CELL_PADDING_FALLBACK
     const rect = spanRectOf(cur, cell.row, cell.col, host.spans.value)
@@ -138,13 +150,40 @@ export function useCellTooltip (host) {
     style.height = `${rect.height}px`
   }
 
-  /** TOOLTIP_SHOW_DELAY 到期：resolveCellTooltip 解析内容与溢出态（复用绘制同源测量
-      缓存），命令式定位锚点到命中格视口矩形，show + 显式 updatePosition——
-      锚点元素单例复用，state.anchor 引用不变，面板字段 watch 不触发，不显式
-      重定位则面板停在上一格；首次 show 面板未 ready 时空转，由面板内部
-      runPopupSequence 的 updatePosition 完成定位 */
+  /** 写锚点 + show + 显式 updatePosition——锚点元素单例复用，state.anchor 引用
+      不变，面板字段 watch 不触发，不显式重定位则面板停在上一格；首次 show 面板
+      未 ready 时空转，由面板内部 runPopupSequence 的 updatePosition 完成定位 */
+  function showTooltipAt (rect, content) {
+    placeTooltipAnchor(rect)
+    tooltipController.show(tooltipAnchorEl.value, { content, placement: 'top', trigger: 'hover' })
+    tooltipController.updatePosition()
+  }
+
+  /** +n 汇聚 pill（title 协议自动形态专属）：内容 = 绘制帧携带的剩余项全文，
+      锚点 = pill 视口矩形（canvas 视口坐标，与 spanRectOf 同坐标系）；非自动
+      形态（false/''/0/自定义）与 pill 条目缺失（数据/几何已变）均落回格级路径 */
+  function tryShowPlusTooltip (cell, col) {
+    if (!cell.plus || !isAutoTitle(col.title)) return false
+
+    const entry = findPlusEntry(host.paintState.itemHits, cell)
+
+    if (!entry?.title) return false
+
+    showTooltipAt(entry.rect, entry.title)
+
+    return true
+  }
+
+  /** 无可显示内容判定：tip 为空（显式关闭 / 无文本源）/ 空串 / 仅溢出提示但未溢出 */
+  function isHiddenTooltip (tip) {
+    return !tip || tip.content === '' || (tip.overflowOnly && !tip.overflow)
+  }
+
+  /** TOOLTIP_SHOW_DELAY 到期：resolveCellTooltip 解析内容与溢出态（复用绘制同源
+      测量缓存），命令式定位锚点到命中格视口矩形后显示 */
   function showCellTooltip (cell) {
     if (!tooltipController || !tooltipAnchorEl.value) return
+
     // 过期守卫：定时器触发时去重键已变化（换格/收起）则放弃本次显示
     if (!isSameTooltipCell(tooltipCell, cell)) return
 
@@ -156,39 +195,19 @@ export function useCellTooltip (host) {
       return
     }
 
-    // +n 汇聚 pill（title 协议自动形态专属）：内容 = 绘制帧携带的剩余项全文，
-    // 锚点 = pill 视口矩形（canvas 视口坐标，与 spanRectOf 同坐标系）；非自动
-    // 形态（false/''/0/自定义）与 pill 条目缺失（数据/几何已变）均落回格级路径
-    if (cell.plus && isAutoTitle(context.col.title)) {
-      const entry = findPlusEntry(host.paintState.itemHits, cell)
-
-      if (entry?.title) {
-        placeTooltipAnchor(entry.rect)
-        tooltipController.show(tooltipAnchorEl.value, { content: entry.title, placement: 'top', trigger: 'hover' })
-        tooltipController.updatePosition()
-
-        return
-      }
-    }
+    if (tryShowPlusTooltip(cell, context.col)) return
 
     const tip = resolveCellTooltip(context.col, context.params)
 
-    // 无可显示内容（显式关闭 / 无文本源 / 未溢出 / 空串）：收起上一格残留。
-    // 只用 hideTooltip 不清 tooltipCell——保留去重键，否则同格内每次 pointermove
-    // 都会重排 300ms 定时器并重复求值（本格确无提示）
-    if (!tip || tip.content === '' || (tip.overflowOnly && !tip.overflow)) {
+    // 收起上一格残留。只用 hideTooltip 不清 tooltipCell——保留去重键，否则同格内
+    // 每次 pointermove 都会重排 300ms 定时器并重复求值（本格确无提示）
+    if (isHiddenTooltip(tip)) {
       hideTooltip()
 
       return
     }
 
-    placeTooltipAnchor(context.rect)
-    tooltipController.show(tooltipAnchorEl.value, {
-      content: tip.content,
-      placement: 'top',
-      trigger: 'hover'
-    })
-    tooltipController.updatePosition()
+    showTooltipAt(context.rect, tip.content)
   }
 
   /** 仅收面板，不动去重键；isAnchorIn 守卫不误杀他组件的 tooltip */
@@ -209,6 +228,7 @@ export function useCellTooltip (host) {
   function delayHideCellTooltip () {
     clearTooltipTimer()
     tooltipCell = null
+
     if (tooltipController?.isAnchorIn(host.rootEl.value)) tooltipController.delayHide()
   }
 

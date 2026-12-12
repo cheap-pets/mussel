@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "build": "npm run build:base && npm run build:ex",
+    "lint": "eslint .",
     "build:base": "vite build --mode development && vite build --mode production",
     "build:ex": "vite build --mode ex-development && vite build --mode ex-production",
     "demo:build": "vite build --config vite.demo.config.js --watch",
@@ -21,14 +22,19 @@
     "@faker-js/faker": "^10.4.0",
     "@tabler/icons": "^3.29.0",
     "@vitejs/plugin-vue": "^6.0.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
     "lightningcss": "^1.32.0",
+    "neostandard": "^0.14.2",
     "sass-embedded": "^1.98.0",
     "serve-handler": "^6.1.7",
     "svgo": "^4.0.1",
     "throttle-debounce": "^5.0.2",
     "vite": "^8.0.3",
     "vitepress": "^1.6.4",
-    "vue": "^3.5.13"
+    "vue": "^3.5.13",
+    "vue-eslint-parser": "^10.5.1"
   },
   "config": {
     "cz-customizable": {

@@ -39,6 +39,7 @@ function install (data = {}, dataType) {
           component: 'Icon',
           message: `Icon "${key}" has been installed repeatedly with the same content.`
         })
+
         return
       } else {
         const oldKeys = hashMap[old.hash]

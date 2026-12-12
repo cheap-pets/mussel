@@ -27,8 +27,10 @@ export function requestImage (src, onLoad) {
 
     // crossOrigin=anonymous：跨域无 CORS 头的图加载失败，避免污染画布
     image.crossOrigin = 'anonymous'
+
     image.onload = () => {
       entry.status = 'loaded'
+
       // 加载完成一次 flush 全部监听（icon 列 N 行共用同 src 场景），painter 逐格
       // invalidate、rAF 合帧为一次整幅重绘；单 listener 场景「恰回调一次」语义不变
       const listeners = entry.listeners
@@ -37,10 +39,12 @@ export function requestImage (src, onLoad) {
 
       for (const listener of listeners) listener()
     }
+
     image.onerror = () => {
       entry.status = 'failed'
       entry.listeners = []
     }
+
     image.src = src
   } else if (entry.status === 'loading' && onLoad) {
     // 缓存命中且加载中：累积登记（同格重复登记至多多一次 invalidate，无需去重）

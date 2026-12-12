@@ -62,7 +62,16 @@
   import { DEFAULT_FORMAT, dateProps } from '../calendar/constants'
   import { useDateCore } from '../calendar/date-core'
   import { useQuarterPicker } from '../calendar/use-quarter-picker'
-  import { toDateString, toQuarterObject, toQuarterString, toWeekObject, toWeekString, monthEquals, quarterEquals } from '@/utils/date'
+
+  import {
+    toDateString,
+    toQuarterObject,
+    toQuarterString,
+    toWeekObject,
+    toWeekString,
+    monthEquals,
+    quarterEquals
+  } from '@/utils/date'
 
   import ComboWrapper from './combo-wrapper.vue'
   import YearPicker from '../calendar/year-picker.vue'
@@ -116,6 +125,7 @@
   const yearPanel = shallowRef()
   const monthPanel = shallowRef()
   const quarterPanel = shallowRef()
+
   // 当前面板视图：未指定时回退到与 type 一致的网格视图（date/week）。
   const view = ref(props.type)
 

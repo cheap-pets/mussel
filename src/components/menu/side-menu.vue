@@ -87,6 +87,7 @@
 
   function isExpanded (item) {
     void expandTick.value
+
     return expandedItems.has(item)
   }
 
@@ -169,6 +170,7 @@
 
   function toggleFavorited (item) {
     const set = favoritesSet.value
+
     if (!set) return
 
     const key = item.id
@@ -185,6 +187,7 @@
   function toggleExpand (item) {
     if (isExpanded(item)) {
       setExpanded(item, false)
+
       return
     }
 

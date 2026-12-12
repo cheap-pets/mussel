@@ -52,6 +52,7 @@ export function useColumnResize (host) {
       colLefts,
       colsWidth,
       contentWidth: colsWidth,
+
       // relayout 中 stickyWidth = containerWidth，两式同源（spacerWidthOf 单一事实源）
       spacerWidth: spacerWidthOf(colsWidth, base.stickyWidth)
     })
@@ -79,6 +80,7 @@ export function useColumnResize (host) {
         pointerX: ev.clientX - canvasRect.left,
         scrollLeft: base.scrollLeft,
         columnLeft: base.colLefts[colIndex],
+
         // 拖拽下限：col.minWidth 显式值 > 类型最小宽 > 40 兜底
         // （真正 clamp 在 resolveResizeWidth 内）
         minWidth: getPixelNumber(col.minWidth) ?? resolveTypeMinWidth(col) ?? RESIZE_MIN_WIDTH,

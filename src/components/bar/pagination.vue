@@ -139,6 +139,7 @@
 
       if (el.tagName === 'LABEL') {
         const range = document.createRange()
+
         range.selectNodeContents(el)
         clipped += Math.max(0, range.getBoundingClientRect().width - rect.width)
       }
@@ -170,6 +171,7 @@
 
     if (innerWidth() <= 0) {
       maxPageButtonsCount.value = 0
+
       return
     }
 

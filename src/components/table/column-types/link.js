@@ -40,6 +40,7 @@ export const LinkColumn = {
     return ListColumn.compile({
       ...column,
       type: 'list',
+
       // 列级 link：{...column} 展开后显式覆盖
       link: true,
       _raw: column,

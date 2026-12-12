@@ -141,6 +141,7 @@ export function useDebouncedRef (value, delay = 500) {
     return {
       get () {
         track()
+
         return value
       },
 

@@ -48,7 +48,9 @@ export function useButton (props) {
       if (color) {
         warn({
           component,
-          message: 'props primary/secondary/danger are deprecated and will be removed in future versions. Use color="primary/secondary/danger" instead.'
+          message:
+            'props primary/secondary/danger are deprecated and will be removed in future versions. ' +
+            'Use color="primary/secondary/danger" instead.'
         })
       }
 

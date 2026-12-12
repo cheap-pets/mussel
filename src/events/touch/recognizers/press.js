@@ -18,6 +18,7 @@ function check (el, gs, options) {
     return false
   } else if (totalTime >= timespan) {
     dispatchCustomEvent(el, 'press', { detail: { gestureState: touch } })
+
     return true
   }
 }

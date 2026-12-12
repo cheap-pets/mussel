@@ -41,6 +41,7 @@
   // 选中行：在网格中定位与 model 值匹配的单元格，取其行号。
   const selectedRow = computed(() => {
     const selected = toDateObject(model.value)
+
     if (!selected) return null
 
     const cell = data.value.find(c =>

@@ -65,6 +65,7 @@ export function tokenize (text) {
 
   const push = () => {
     if (current) tokens.push(current)
+
     current = ''
   }
 
@@ -88,13 +89,16 @@ export function tokenize (text) {
       } else {
         push()
       }
+
       let word = current
+
       current = ''
 
       while (index < source.length) {
         const wcode = source.charCodeAt(index)
 
         if (isWhitespaceCode(wcode) || isCjkCode(wcode)) break
+
         word += source[index]
         index++
       }
@@ -267,8 +271,10 @@ function computeWrap ({ text, font, maxWidth, measure, maxLines }) {
  * @returns {{ lines: String[], lineCount: Number, clamped: Boolean }}
  */
 export function wrapLines ({ text, font, maxWidth, measure, cache, maxLines }) {
+  const txt = String(text ?? '')
+
   const key = cache
-    ? String(text ?? '') + CACHE_SEPARATOR + font + CACHE_SEPARATOR + maxWidth + CACHE_SEPARATOR + (maxLines ?? Infinity)
+    ? txt + CACHE_SEPARATOR + font + CACHE_SEPARATOR + maxWidth + CACHE_SEPARATOR + (maxLines ?? Infinity)
     : null
 
   if (key && cache.get(key) !== undefined) return cache.get(key)

@@ -70,6 +70,7 @@ function setupColors (customColors = {}, rootElement) {
   if (!Object.keys(customColors).length) return
 
   rootElement ||= this.rootElement || document.body
+
   const incomingColors = updateColors(customColors)
 
   Object

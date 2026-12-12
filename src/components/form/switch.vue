@@ -40,6 +40,7 @@
 
   function toggle () {
     if (props.disabled) return
+
     model.value = isActive.value ? props.inactiveValue : props.activeValue
   }
 </script>

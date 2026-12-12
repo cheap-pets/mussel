@@ -72,6 +72,7 @@ export function useRelayout (host) {
       containerWidth: el.clientWidth,
       containerHeight: el.clientHeight,
       fixedLeftColumns: props.fixedLeftColumns ?? 0,
+
       // 探针读取失败（变量未定义）时回退 table.scss 镜像缺省（兜底在消费方）
       rowHeight: snapshot.rowHeight || 36,
       headHeight: snapshot.headHeight || 36,
