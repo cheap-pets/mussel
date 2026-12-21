@@ -9,6 +9,14 @@ import {
   getNextMonth
 } from '@/utils/date'
 
+import {
+  normalizeBounds,
+  isValueOutOfRange,
+  isPrevMonthDisabled,
+  isNextMonthDisabled,
+  clampDate
+} from './date-bounds'
+
 /**
  * 日期选择的核心状态：日期 / 月份面板共享的显示游标与模型读写。
  *
@@ -19,7 +27,7 @@ import {
  *   使纯日期场景（calendar.vue）完全不承担季度开销。
  *
  * @param {import('vue').Ref<Date|string|null>} model
- * @param {object} props - 需包含 valueType / valueFormat。
+ * @param {object} props - 需包含 valueType / valueFormat，可选 type / weekStartsOn / min / max。
  */
 export function useDateCore (model, props) {
   const todayObj = toDateObject(new Date())
@@ -27,7 +35,16 @@ export function useDateCore (model, props) {
   const displayMonth = ref(todayObj.month)
   const displayQuarter = ref(Math.floor(todayObj.month / 3))
 
+  const bounds = computed(() => normalizeBounds(props.min, props.max))
   const selected = computed(() => toDateObject(model.value))
+
+  const prevMonthDisabled = computed(() =>
+    isPrevMonthDisabled(displayYear.value, displayMonth.value, bounds.value)
+  )
+
+  const nextMonthDisabled = computed(() =>
+    isNextMonthDisabled(displayYear.value, displayMonth.value, bounds.value)
+  )
 
   // 内层 picker 永远拿到 Date。
   const modelProxy = computed({
@@ -58,16 +75,21 @@ export function useDateCore (model, props) {
   }
 
   function goPrevMonth () {
+    if (prevMonthDisabled.value) return
+
     setDisplayMonth(getPrevMonth(displayYear.value, displayMonth.value))
   }
 
   function goNextMonth () {
+    if (nextMonthDisabled.value) return
+
     setDisplayMonth(getNextMonth(displayYear.value, displayMonth.value))
   }
 
   function updateModelValue (value) {
     value = toDateObject(value)
 
+    if (value && isValueOutOfRange(value, props.type || 'date', props)) return
     if (dateEquals(value, model.value)) return
 
     model.value = !value
@@ -77,17 +99,20 @@ export function useDateCore (model, props) {
         : new Date(value.year, value.month, value.date ?? 1)
   }
 
-  // model 变化时同步月份游标（date / month 面板的基础模式）。
-  watchEffect(() => setDisplayMonth(selected.value || todayObj))
+  // model 变化时同步月份游标；未选中时钳位至 [min, max]。
+  watchEffect(() => setDisplayMonth(selected.value || clampDate(todayObj, bounds.value)))
 
   return {
     todayObj,
+    bounds,
     selected,
     modelProxy,
     monthProxy,
     displayYear,
     displayMonth,
     displayQuarter,
+    prevMonthDisabled,
+    nextMonthDisabled,
     setDisplayMonth,
     setDisplayQuarter,
     goPrevMonth,

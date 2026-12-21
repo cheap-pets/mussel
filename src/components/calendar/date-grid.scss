@@ -36,4 +36,9 @@
   &[present] {
     color: var(--mu-secondary-color);
   }
+
+  &[disabled] {
+    pointer-events: none;
+    color: var(--mu-text-color-muted);
+  }
 }

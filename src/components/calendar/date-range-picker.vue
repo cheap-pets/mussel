@@ -11,6 +11,7 @@
         class="mu-date-cell"
         :muted="cell.prev || cell.next"
         :present="cell.present"
+        :disabled="cell.disabled || null"
         :selected="cell.selected || null"
         :in-range="cell.inRange || null"
         :range-start="cell.rangeStart || null"
@@ -27,6 +28,7 @@
   import { ref, computed } from 'vue'
 
   import { toDate, toDateObject } from '@/utils/date'
+  import { dayKey, normalizeBounds, isDateOutOfRange } from './date-bounds'
   import { useDateGrid } from './use-date-grid'
 
   defineOptions({ name: 'MusselDateRangePicker' })
@@ -35,20 +37,22 @@
 
   // model 为 { startDate, endDate }，两侧均为 Date 或 null。
   const model = defineModel({ type: Object, default: null })
-  const props = defineProps({ year: Number, month: Number, weekStartsOn: Number })
+  const props = defineProps({
+    year: Number,
+    month: Number,
+    weekStartsOn: Number,
+    min: [Date, String],
+    max: [Date, String]
+  })
 
+  const bounds = computed(() => normalizeBounds(props.min, props.max))
   const startRef = computed(() => toDate(model.value?.startDate))
   const { daysOfWeek, data, onResize } = useDateGrid(startRef, props)
 
   // 悬停预览：选了开始未选结束时，以悬停日期临时充当结束日期。
   const hoveredDate = ref(null)
 
-  // 可比的日期键：year*10000 + month*100 + date（month 为 0 基）。
-  function dayKey (obj) {
-    return obj.year * 10000 + obj.month * 100 + obj.date
-  }
-
-  // 在网格基础上为落在区间内的单元格追加端点 / in-range 标记。
+  // 在网格基础上为落在区间内的单元格追加端点 / in-range / disabled 标记。
   const cells = computed(() => {
     const startDate = toDateObject(model.value?.startDate) || null
 
@@ -66,20 +70,21 @@
 
     return data.value.map(cell => {
       const k = dayKey(cell)
+      const disabled = isDateOutOfRange(cell, bounds.value)
 
       if (k === startKey) {
-        return { ...cell, selected: true, rangeStart: true, rangeEnd: k === endKey || null }
+        return { ...cell, disabled, selected: true, rangeStart: true, rangeEnd: k === endKey || null }
       }
 
       if (k === endKey) {
-        return { ...cell, selected: true, rangeEnd: true }
+        return { ...cell, disabled, selected: true, rangeEnd: true }
       }
 
       if (startKey != null && endKey != null && startKey < k && k < endKey) {
-        return { ...cell, inRange: true }
+        return { ...cell, disabled, inRange: true }
       }
 
-      return cell
+      return { ...cell, disabled }
     })
   })
 
@@ -90,6 +95,8 @@
    * - 已有完整区间 → 清空当前选择，点击日期重新记为开始日期。
    */
   function selectDate (date) {
+    if (!date || isDateOutOfRange(toDateObject(date), bounds.value)) return
+
     const start = toDate(model.value?.startDate)
     const end = toDate(model.value?.endDate)
 
@@ -101,6 +108,8 @@
   }
 
   function onCellClick (cell) {
+    if (cell.disabled) return
+
     selectDate(new Date(cell.year, cell.month, cell.date))
     emit('dateCellClick', cell)
   }

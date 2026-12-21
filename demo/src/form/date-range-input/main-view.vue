@@ -45,6 +45,32 @@
     </demo-section>
 
     <demo-section
+      title="可选范围"
+      note="min/max 限制可选日期，范围外置灰不可选；空值默认定位至有效月份"
+      vertical>
+      <div class="demo-row">
+        <mu-date-range-input
+          v-model="limitedRange"
+          :min="minDate"
+          :max="maxDate"
+          editable
+          clearable
+          placeholder="2026-10-01 ~ 2026-10-31"
+          style="width: 300px" />
+        <span class="demo-log">值：{{ formatRange(limitedRange) }}</span>
+      </div>
+      <div class="demo-row">
+        <span>含越界起点：</span>
+        <mu-date-range-input
+          v-model="outOfBoundsStart"
+          :min="minDate"
+          :max="maxDate"
+          style="width: 300px" />
+        <span class="demo-log">值：{{ formatRange(outOfBoundsStart) }}</span>
+      </div>
+    </demo-section>
+
+    <demo-section
       title="边界与回归"
       note="只选开始日期（endDate 为 null）、空值显示、禁用"
       regression
@@ -90,6 +116,11 @@ const range = ref({ startDate: new Date(), endDate: null })`
   const rangeStr = ref({ startDate: '2026-02-01', endDate: '2026-02-10' })
   const halfRange = ref({ startDate: new Date(2026, 2, 5), endDate: null })
   const emptyRange = ref(null)
+  const limitedRange = ref(null)
+  const outOfBoundsStart = ref({ startDate: new Date(2026, 8, 25), endDate: null })
+
+  const minDate = new Date(2026, 9, 1)
+  const maxDate = new Date(2026, 9, 31)
 
   function formatRange (value) {
     if (!value) return 'null'

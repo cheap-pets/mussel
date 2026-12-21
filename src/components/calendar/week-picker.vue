@@ -11,7 +11,8 @@
         class="mu-date-cell"
         :muted="cell.prev || cell.next"
         :present="cell.present"
-        :row-hover="cell.rowIndex === hoveredRow || null"
+        :disabled="disabledRows.has(cell.rowIndex) || null"
+        :row-hover="(!disabledRows.has(cell.rowIndex) && cell.rowIndex === hoveredRow) || null"
         :row-selected="cell.rowIndex === selectedRow || null"
         @click="onCellClick(cell)"
         @mouseenter="hoveredRow = cell.rowIndex">
@@ -25,18 +26,40 @@
   import { ref, computed } from 'vue'
 
   import { dateEquals, toDateObject } from '@/utils/date'
+  import { normalizeBounds, isWeekOutOfRange } from './date-bounds'
   import { useDateGrid } from './use-date-grid'
 
   defineOptions({ name: 'MusselWeekPicker' })
 
   const emit = defineEmits(['dateCellClick'])
   const model = defineModel({ type: Date, default: null })
-  const props = defineProps({ year: Number, month: Number, weekStartsOn: Number })
+  const props = defineProps({
+    year: Number,
+    month: Number,
+    weekStartsOn: Number,
+    min: [Date, String],
+    max: [Date, String]
+  })
 
   const { daysOfWeek, displayDate, data, onResize } = useDateGrid(model, props)
 
+  const bounds = computed(() => normalizeBounds(props.min, props.max))
+
   // 当前悬停的行索引，mouseleave 时清空。
   const hoveredRow = ref(null)
+
+  const disabledRows = computed(() => {
+    const set = new Set()
+    const cells = data.value
+
+    for (let i = 0; i < cells.length; i += 7) {
+      if (isWeekOutOfRange(cells[i], cells[i + 6], bounds.value)) {
+        set.add(cells[i].rowIndex)
+      }
+    }
+
+    return set
+  })
 
   // 选中行：在网格中定位与 model 值匹配的单元格，取其行号。
   const selectedRow = computed(() => {
@@ -56,6 +79,8 @@
   // 行选：点击任意单元格选中整行，返回该行第一天的日期。
   // 若第一天属于上月（首行偏移），则返回当月 1 号。
   function onCellClick (cell) {
+    if (disabledRows.value.has(cell.rowIndex)) return
+
     const firstInRow = data.value[cell.rowIndex * 7]
     const { year: y, month: m } = displayDate.value
 
@@ -121,6 +146,10 @@
   .mu-week-picker__body .mu-date-cell[row-selected] {
     color: var(--mu-primary-color);
     background-color: var(--mu-primary-translucent);
+  }
+
+  .mu-week-picker__body .mu-date-cell[row-selected][disabled] {
+    color: var(--mu-text-color-muted);
   }
 
   /* 行选视觉：仅每行首尾单元格保留对应侧的边框弧度，中间单元格拉直，

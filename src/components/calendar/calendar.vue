@@ -11,13 +11,24 @@
           <month-picker
             ref="monthSelector"
             v-model="monthProxy"
+            :min="min"
+            :max="max"
             @month-cell-click="monthDropdown.collapse()" />
         </template>
       </mu-dropdown-button>
       <template v-if="!monthDropdown?.dropdownVisible">
-        <mu-button :caption="$t('Datetime.TODAY')" @click="onTodayClick" />
-        <mu-icon-button icon="chevronUp" @click="goPrevMonth" />
-        <mu-icon-button icon="chevronDown" @click="goNextMonth" />
+        <mu-button
+          :caption="$t('Datetime.TODAY')"
+          :disabled="todayDisabled"
+          @click="onTodayClick" />
+        <mu-icon-button
+          icon="chevronUp"
+          :disabled="prevMonthDisabled"
+          @click="goPrevMonth" />
+        <mu-icon-button
+          icon="chevronDown"
+          :disabled="nextMonthDisabled"
+          @click="goNextMonth" />
       </template>
     </mu-toolbar>
     <date-picker
@@ -25,7 +36,9 @@
       :class="[monthDropdown?.dropdownVisible && 'mu-date-picker--masked']"
       :year="displayYear"
       :month="displayMonth"
-      :week-starts-on="weekStartsOn" />
+      :week-starts-on="weekStartsOn"
+      :min="min"
+      :max="max" />
   </div>
 </template>
 
@@ -33,6 +46,7 @@
   import { shallowRef, computed } from 'vue'
   import { t as $t } from '@/langs'
   import { dateProps } from './constants'
+  import { isDateOutOfRange } from './date-bounds'
   import { useDateCore } from './date-core'
 
   import DatePicker from './date-picker.vue'
@@ -45,10 +59,13 @@
 
   const {
     todayObj,
+    bounds,
     monthProxy,
     modelProxy,
     displayYear,
     displayMonth,
+    prevMonthDisabled,
+    nextMonthDisabled,
     goPrevMonth,
     goNextMonth,
     setDisplayMonth,
@@ -57,6 +74,8 @@
 
   const monthDropdown = shallowRef()
   const monthSelector = shallowRef()
+
+  const todayDisabled = computed(() => isDateOutOfRange(todayObj, bounds.value))
 
   const caption = computed(() => {
     const startY = monthDropdown.value?.dropdownVisible && monthSelector.value?.startYear
@@ -67,6 +86,8 @@
   })
 
   function onTodayClick () {
+    if (todayDisabled.value) return
+
     updateModelValue(todayObj)
     setDisplayMonth(todayObj)
   }

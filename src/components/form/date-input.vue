@@ -5,7 +5,9 @@
     class="mu-date-input"
     dropdown-icon="calendar"
     :dropdown-class="['mu-date-dropdown', dropdownClass]"
-    @dropdown:show="view = type">
+    @dropdown:show="view = type"
+    @blur="syncInput"
+    @enter="syncInput">
     <template #dropdown>
       <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text">
         <div v-if="!isGridViewType" class="px-1x">
@@ -15,26 +17,42 @@
           {{ caption }}
           <mu-icon icon="dropdownExpand" :expanded="!isGridView || null" />
         </mu-button>
-        <mu-button class="ml-auto" :caption="presentCaption" @click="goPresent" />
+        <mu-button
+          class="ml-auto"
+          :caption="presentCaption"
+          :disabled="presentDisabled"
+          @click="goPresent" />
         <template v-if="isGridView">
-          <mu-icon-button icon="chevronUp" @click="goPrevMonth" />
-          <mu-icon-button icon="chevronDown" @click="goNextMonth" />
+          <mu-icon-button
+            icon="chevronUp"
+            :disabled="prevMonthDisabled"
+            @click="goPrevMonth" />
+          <mu-icon-button
+            icon="chevronDown"
+            :disabled="nextMonthDisabled"
+            @click="goNextMonth" />
         </template>
       </mu-toolbar>
       <year-picker
         v-if="view === 'year'"
         ref="yearPanel"
         v-model="modelProxy"
+        :min="min"
+        :max="max"
         @year-cell-click="wrapper.collapse()" />
       <month-picker
         v-else-if="view === 'month'"
         ref="monthPanel"
         v-model="monthProxy"
+        :min="min"
+        :max="max"
         @month-cell-click="selectMonth" />
       <quarter-picker
         v-else-if="view === 'quarter'"
         ref="quarterPanel"
         v-model="quarterProxy"
+        :min="min"
+        :max="max"
         @quarter-cell-click="selectQuarter" />
       <date-picker
         v-else-if="type === 'date'"
@@ -42,6 +60,8 @@
         :year="displayYear"
         :month="displayMonth"
         :week-starts-on="weekStartsOn"
+        :min="min"
+        :max="max"
         @date-cell-click="wrapper.collapse()" />
       <week-picker
         v-else
@@ -49,6 +69,8 @@
         :year="displayYear"
         :month="displayMonth"
         :week-starts-on="weekStartsOn"
+        :min="min"
+        :max="max"
         @date-cell-click="wrapper.collapse()" />
     </template>
   </combo-wrapper>
@@ -60,6 +82,7 @@
   import { t as $t } from '@/langs'
   import { useFieldModel } from '../form/validation'
   import { DEFAULT_FORMAT, dateProps } from '../calendar/constants'
+  import { isValueOutOfRange } from '../calendar/date-bounds'
   import { useDateCore } from '../calendar/date-core'
   import { useQuarterPicker } from '../calendar/use-quarter-picker'
 
@@ -114,6 +137,8 @@
     displayYear,
     displayMonth,
     displayQuarter,
+    prevMonthDisabled,
+    nextMonthDisabled,
     goPrevMonth,
     goNextMonth,
     setDisplayMonth,
@@ -160,6 +185,10 @@
       ? $t('Datetime.YEAR_AND_MONTH', displayYear.value, $t('Datetime.MONTHS_SHORT')[displayMonth.value])
       : `${startYear.value} ~ ${startYear.value + 9}`)
 
+  const presentDisabled = computed(() =>
+    isValueOutOfRange(todayObj, view.value, props)
+  )
+
   const presentCaption = computed(() => $t(
     view.value === 'date'
       ? 'Datetime.TODAY'
@@ -193,7 +222,13 @@
     )
   }
 
+  function syncInput () {
+    wrapper.value?.syncInput()
+  }
+
   function goPresent () {
+    if (presentDisabled.value) return
+
     const { year: y, month: m } = todayObj
 
     switch (view.value) {
