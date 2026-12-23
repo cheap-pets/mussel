@@ -287,6 +287,7 @@ CSS Grid 布局容器与单元格。MuGridBox 固定渲染 `.grid`，通过 `row
 
 > `MuToolbar` 通过 `provide` 向内部子组件注入 `toolSize` 与 `defaultButtonStyle`：
 > - `MuButton` / `MuIconButton`：消费两者（`toolSize` 设置尺寸，`defaultButtonStyle` 作为未显式设置时的默认风格）；**例外**：按钮位于 `mu-button-group` 内时完全不消费这两个注入（由 button-group 的 props 接管）；
+> - `MuToolButton`：仅消费 `toolSize`（固定 `text` 风格，忽略 `defaultButtonStyle`）；
 > - `MuInput`：仅消费 `toolSize`（缩小尺寸）。
 >
 > 子组件显式传入对应属性时优先使用自身设置。

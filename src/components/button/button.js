@@ -3,20 +3,28 @@ import './button.scss'
 import { inject, computed } from 'vue'
 import { warn } from '../../utils/warn'
 
-export const buttonProps = {
+const baseButtonProps = {
   disabled: Boolean,
-  primary: Boolean,
-  secondary: Boolean,
-  danger: Boolean,
-  pill: Boolean,
   toggle: Boolean,
-  size: {
-    type: String,
-    validator: v => ['small', 'normal', 'large'].includes(v)
-  },
   color: {
     type: String,
     validator: v => ['normal', 'primary', 'secondary', 'danger'].includes(v)
+  }
+}
+
+const deprecatedColorProps = {
+  primary: Boolean,
+  secondary: Boolean,
+  danger: Boolean
+}
+
+export const buttonProps = {
+  ...baseButtonProps,
+  ...deprecatedColorProps,
+  pill: Boolean,
+  size: {
+    type: String,
+    validator: v => ['small', 'normal', 'large'].includes(v)
   },
   buttonStyle: {
     type: String,
@@ -24,7 +32,23 @@ export const buttonProps = {
   }
 }
 
-export function useButton (props) {
+export const toolButtonProps = {
+  ...baseButtonProps,
+  size: {
+    type: String,
+    validator: v => ['small', 'normal'].includes(v)
+  }
+}
+
+export function onButtonKeydown (event) {
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault()
+  }
+}
+
+export function useButton (props, options = {}) {
+  const { componentName = 'Button', fixedStyle } = options
+
   const group = inject('buttonGroup', null)
   const toolSize = !group && inject('toolSize', {})
   const defaultButtonStyle = !group && inject('defaultButtonStyle', {})
@@ -58,7 +82,7 @@ export function useButton (props) {
     }
 
     return resolveClassName(
-      resolve(props, 'Button') || resolve(group, 'ButtonGroup')
+      resolve(props, componentName) || resolve(group, 'ButtonGroup')
     )
   })
 
@@ -66,7 +90,13 @@ export function useButton (props) {
     let { size, buttonStyle, pill } = group || props
 
     size ||= toolSize.value
-    buttonStyle ||= defaultButtonStyle.value
+    buttonStyle = fixedStyle || buttonStyle || defaultButtonStyle.value
+
+    if (fixedStyle) {
+      pill = false
+
+      if (size === 'large') size = 'normal'
+    }
 
     return [
       resolveClassName(size),

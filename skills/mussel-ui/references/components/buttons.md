@@ -68,3 +68,32 @@
 <mu-icon-button icon="filter" toggle v-model:active="filterVisible" />
 <mu-icon-button icon="chevron-up" button-style="text" @click="scrollTop" />
 ```
+
+---
+
+### MuToolButton
+
+工具栏按钮，视觉样式固定为 `text` 风格（不受 `MuToolbar` 的 `default-button-style` 影响），最小宽度与高度一致。**不支持 `slot`、`pill`、`button-style` 及废弃的 `primary`/`secondary`/`danger` prop。**
+
+| 属性 | 类型 | 默认 | 说明 |
+|------|------|------|------|
+| `caption` | String | — | 按钮文字 |
+| `icon` | String | — | 按钮图标 |
+| `size` | String | — | `small` \| `normal`；未设置时等效 `normal`，置于 `MuToolbar` 内时继承 `tool-size`。`normal` 为 `padding: 0 7px`，`small` 为 `padding: 0 3px`，仅设 `icon` 时左右 `padding` 为 `0` |
+| `color` | String | — | `'normal'` \| `'primary'` \| `'secondary'` \| `'danger'`；未设置时等效 `normal` |
+| `toggle` | Boolean | — | 开关模式：开启后点击切换 `active`，需配合 `v-model:active` |
+| `active` | Boolean | — | 选中状态（`toggle` 开启时双向绑定） |
+| `disabled` | Boolean | — | 禁用状态 |
+
+```html
+<mu-toolbar>
+  <mu-tool-button icon="search" />
+  <mu-tool-button icon="file" caption="新建" />
+  <mu-tool-button color="primary" icon="check" caption="确定" />
+</mu-toolbar>
+<mu-toolbar tool-size="small">
+  <mu-tool-button icon="search" />
+  <mu-tool-button icon="file" caption="新建" />
+  <mu-tool-button icon="star" toggle v-model:active="starred" />
+</mu-toolbar>
+```

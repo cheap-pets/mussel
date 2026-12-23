@@ -92,6 +92,7 @@ description: >
 | `<mu-button>` | 常规按钮；`color` 设主/次/危险色，`button-style` 设 normal/outline/text/link，`toggle` 开关模式 |
 | `<mu-button-group>` | 多按钮视觉成组，共享 size/style/color |
 | `<mu-icon-button>` | 仅图标按钮，常用于工具栏/列表项；`toggle` 开关模式 |
+| `<mu-tool-button>` | 工具栏按钮，固定 text 风格、无 slot；仅支持 normal/small 尺寸 |
 
 ### 4. 表单
 

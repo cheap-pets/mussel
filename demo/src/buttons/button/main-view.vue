@@ -192,6 +192,32 @@
         </mu-badge>
       </mu-button>
     </demo-section>
+
+    <demo-section
+      title="ToolButton 工具按钮"
+      note="固定 text 风格，仅支持 normal / small 尺寸，无 slot、pill、button-style；padding 为 0 7px / 0 3px，仅图标为 0"
+      :code="toolButtonCode">
+      <div class="demo-button-toolbars">
+        <mu-toolbar class="demo-button-toolbar">
+          <mu-tool-button icon="search" />
+          <mu-tool-button icon="file" caption="新建" />
+          <mu-tool-button caption="保存" />
+          <mu-tool-button color="primary" icon="check" caption="确定" />
+          <mu-tool-button color="danger" icon="X" caption="删除" />
+          <mu-tool-button icon="star" active />
+          <mu-tool-button icon="dots" disabled />
+        </mu-toolbar>
+        <mu-toolbar class="demo-button-toolbar" tool-size="small">
+          <mu-tool-button icon="search" />
+          <mu-tool-button icon="file" caption="新建" />
+          <mu-tool-button caption="保存" />
+          <mu-tool-button color="primary" icon="check" caption="确定" />
+          <mu-tool-button color="danger" icon="X" caption="删除" />
+          <mu-tool-button icon="star" active />
+          <mu-tool-button icon="dots" disabled />
+        </mu-toolbar>
+      </div>
+    </demo-section>
   </demo-page>
 </template>
 
@@ -201,6 +227,17 @@
 
   const basicCode = `<mu-button>确定</mu-button>
 <mu-button color="primary">主要操作</mu-button>`
+
+  const toolButtonCode = `<mu-toolbar>
+  <mu-tool-button icon="search" />
+  <mu-tool-button icon="file" caption="新建" />
+  <mu-tool-button caption="保存" />
+</mu-toolbar>
+<mu-toolbar tool-size="small">
+  <mu-tool-button icon="search" />
+  <mu-tool-button icon="file" caption="新建" />
+  <mu-tool-button caption="保存" />
+</mu-toolbar>`
 
   const colorList = ['normal', 'primary', 'secondary', 'danger']
 </script>
@@ -215,6 +252,23 @@
   .demo-button-row--framed {
     gap: 16px;
     padding: 8px;
+    border: 1px dashed var(--mu-border-color-soft);
+    border-radius: var(--mu-radius-panel);
+  }
+
+  .demo-button-toolbars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .demo-button-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+
+    padding: 4px;
     border: 1px dashed var(--mu-border-color-soft);
     border-radius: var(--mu-radius-panel);
   }

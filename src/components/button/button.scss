@@ -156,3 +156,16 @@
     height: 1em;
   }
 }
+
+.mu-tool-button {
+  gap: var(--mu-half-spacing);
+  padding: 0 7px;
+
+  &.mu-button--small {
+    padding: 0 3px;
+  }
+
+  &.mu-tool-button--icon-only {
+    padding: 0;
+  }
+}
