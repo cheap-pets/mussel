@@ -99,7 +99,7 @@
   }
 
   & > .mu-form-field__input > textarea {
-    --border-color: var(--mu-danger-color) !important;
+    --mu-input_border-color: var(--mu-danger-color) !important;
 
     display: block;
     background-color: var(--mu-danger-translucent);

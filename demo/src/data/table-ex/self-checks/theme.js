@@ -12,7 +12,7 @@
  * （closest('.mu-root') 与组件根）、watcher 接线（refresh 同步通知 / destroy 清理）、
  * snapshotsEqual 快照相等判定（mutation 变更抑制门控，verify-1 失败项 1 回归）。
  *
- * 尺寸变量来自自检容器内联声明（style="--row-height: 36px"），不依赖
+ * 尺寸变量来自自检容器内联声明（style="--mu-table_row-height: 36px"），不依赖
  * table-ex.scss（该文件 G2 才改动）。断言只校验取值形态与级联覆盖，
  * 不校验具体色值（页面明暗主题均可通过）；颜色形态不写死 rgb()/rgba()——
  * 相对色变量求值序列化因浏览器而异（本机 Chrome 为 color(srgb ...)），
@@ -39,7 +39,7 @@ import {
 // root.scss 镜像一致；--mu-control-height-small 镜像 root.scss .mu-root,.mu-light
 // 块定义，20261105 二轮新增，夹具自含不依赖页面根作用域）
 const SIZE_VARS =
-  '--row-height: 36px; --head-row-height: 36px; --cell-padding: 8px; --cell-line-height: 20px; --mu-control-height-small: 24px;'
+  '--mu-table_row-height: 36px; --mu-table_head-row-height: 36px; --mu-table_cell-padding: 8px; --mu-table_cell-line-height: 20px; --mu-control-height-small: 24px;'
 
 // colors 固定色板独立口径（A6.1：色名集合 = tag.scss:28-45 色类体系，gray 不入）
 const EXPECTED_BASE_COLORS = [
@@ -145,19 +145,19 @@ export const checks = [
       withFixture('', outer => {
         const outerProbe = createProbe(outer)
 
-        assert(readPx(outerProbe, '--row-height') === 36, '--row-height 应为 36')
-        assert(readPx(outerProbe, '--head-row-height') === 36, '--head-row-height 应为 36')
-        assert(readPx(outerProbe, '--cell-padding') === 8, '--cell-padding 应为 8')
-        assert(readPx(outerProbe, '--cell-line-height') === 20, '--cell-line-height 应为 20')
+        assert(readPx(outerProbe, '--mu-table_row-height') === 36, '--mu-table_row-height 应为 36')
+        assert(readPx(outerProbe, '--mu-table_head-row-height') === 36, '--mu-table_head-row-height 应为 36')
+        assert(readPx(outerProbe, '--mu-table_cell-padding') === 8, '--mu-table_cell-padding 应为 8')
+        assert(readPx(outerProbe, '--mu-table_cell-line-height') === 20, '--mu-table_cell-line-height 应为 20')
 
-        // 嵌套容器内联覆盖（对应 demo「--row-height 覆盖」夹具的读取层机制）
+        // 嵌套容器内联覆盖（对应 demo「--mu-table_row-height 覆盖」夹具的读取层机制）
         const inner = document.createElement('div')
-        inner.style.cssText = '--row-height: 48px;'
+        inner.style.cssText = '--mu-table_row-height: 48px;'
         outer.appendChild(inner)
 
         const innerProbe = createProbe(inner)
-        assert(readPx(innerProbe, '--row-height') === 48, '内层覆盖后 --row-height 应为 48')
-        assert(readPx(outerProbe, '--row-height') === 36, '外层 --row-height 不受内层覆盖影响')
+        assert(readPx(innerProbe, '--mu-table_row-height') === 48, '内层覆盖后 --mu-table_row-height 应为 48')
+        assert(readPx(outerProbe, '--mu-table_row-height') === 36, '外层 --mu-table_row-height 不受内层覆盖影响')
 
         outerProbe.remove()
         innerProbe.remove()

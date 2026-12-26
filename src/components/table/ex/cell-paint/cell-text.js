@@ -277,7 +277,7 @@ export function linkUnderlineY (anchorY) {
   return anchorY + 2
 }
 
-/** 行框高（--cell-line-height 快照缺省回退 18）：三条文本绘制路径同源 */
+/** 行框高（--mu-table_cell-line-height 快照缺省回退 18）：三条文本绘制路径同源 */
 export function cellLineHeightOf (theme) {
   return theme?.cellLineHeight || FALLBACK_LINE_HEIGHT
 }

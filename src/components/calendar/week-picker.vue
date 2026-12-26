@@ -134,7 +134,7 @@
     grid-template-columns: repeat(7, 1fr);
     place-items: center;
 
-    height: var(--mu-date-head-height, 32px);
+    height: var(--mu-date-picker_head-height, 32px);
 
     font-weight: 600;
     color: var(--mu-text-color-soft);

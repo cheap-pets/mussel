@@ -113,14 +113,14 @@
   const yOverflowed = ref(false)
 
   const hoverStyle = reactive({
-    '--hover-row-left': 0,
-    '--hover-row-top': 0,
-    '--hover-row-width': 0,
-    '--hover-row-height': 0,
-    '--hover-col-top': 0,
-    '--hover-col-left': 0,
-    '--hover-col-width': 0,
-    '--hover-col-height': 0
+    '--mu-table_hover-row-left': 0,
+    '--mu-table_hover-row-top': 0,
+    '--mu-table_hover-row-width': 0,
+    '--mu-table_hover-row-height': 0,
+    '--mu-table_hover-col-top': 0,
+    '--mu-table_hover-col-left': 0,
+    '--mu-table_hover-col-width': 0,
+    '--mu-table_hover-col-height': 0
   })
 
   const genRecordKey = autoIncrementKeyBuilder()
@@ -219,8 +219,8 @@
   function hideHoverIndicator () {
     hoveringCol = null
     hoveringRow = null
-    hoverStyle['--hover-col-width'] = 0
-    hoverStyle['--hover-row-height'] = 0
+    hoverStyle['--mu-table_hover-col-width'] = 0
+    hoverStyle['--mu-table_hover-row-height'] = 0
   }
 
   // resize 后指示条跨度失效：重取 table 尺寸并隐藏，待下次 hover 重建
@@ -229,8 +229,8 @@
 
     if (!table) return
 
-    hoverStyle['--hover-row-width'] = `${table.offsetWidth}px`
-    hoverStyle['--hover-col-height'] = `${table.offsetHeight}px`
+    hoverStyle['--mu-table_hover-row-width'] = `${table.offsetWidth}px`
+    hoverStyle['--mu-table_hover-col-height'] = `${table.offsetHeight}px`
 
     hideHoverIndicator()
   })
@@ -272,9 +272,9 @@
     const firstPos = offsetToWrap(first)
     const lastPos = offsetToWrap(last)
 
-    hoverStyle['--hover-row-left'] = `${firstPos.left}px`
-    hoverStyle['--hover-row-top'] = `${firstPos.top}px`
-    hoverStyle['--hover-row-height'] = `${lastPos.top - firstPos.top + last.offsetHeight}px`
+    hoverStyle['--mu-table_hover-row-left'] = `${firstPos.left}px`
+    hoverStyle['--mu-table_hover-row-top'] = `${firstPos.top}px`
+    hoverStyle['--mu-table_hover-row-height'] = `${lastPos.top - firstPos.top + last.offsetHeight}px`
   }
 
   function setColHoverIndicator (cell, column) {
@@ -292,14 +292,14 @@
       ? 0
       : Math.max(0, fixedWidth + scrollLeft - cellLeft)
 
-    hoverStyle['--hover-col-left'] = `${pos.left + offset}px`
-    hoverStyle['--hover-col-width'] = `${cell.offsetWidth - offset}px`
+    hoverStyle['--mu-table_hover-col-left'] = `${pos.left + offset}px`
+    hoverStyle['--mu-table_hover-col-width'] = `${cell.offsetWidth - offset}px`
 
     if (props.hoverMode === 'cell') {
-      hoverStyle['--hover-col-top'] = `${pos.top}px`
-      hoverStyle['--hover-col-height'] = `${cell.offsetHeight}px`
+      hoverStyle['--mu-table_hover-col-top'] = `${pos.top}px`
+      hoverStyle['--mu-table_hover-col-height'] = `${cell.offsetHeight}px`
     } else {
-      hoverStyle['--hover-col-top'] = `${tableEl.value.offsetTop}px`
+      hoverStyle['--mu-table_hover-col-top'] = `${tableEl.value.offsetTop}px`
       hoveringCol = new WeakRef(column)
     }
   }

@@ -27,7 +27,7 @@ function assertEqual (actual, expected, label) {
   return String(actual)
 }
 
-// 主题夹具：--row-height 36 / --cell-padding 8 / --cell-line-height 18（row-geometry 自检同口径）
+// 主题夹具：--mu-table_row-height 36 / --mu-table_cell-padding 8 / --mu-table_cell-line-height 18（row-geometry 自检同口径）
 const THEME = { rowHeight: 36, cellPadding: 8, cellLineHeight: 18, fontSize: 14, fontFamily: 'test-font' }
 
 // 等宽假测量：每字符 10px（CJK/拉丁同宽，折行位置可精确断言）

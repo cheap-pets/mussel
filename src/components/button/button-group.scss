@@ -2,17 +2,17 @@
   display: inline-flex;
 
   & > .mu-button {
-    --divider-color: var(--intent-color);
+    --mu-button-group_divider-color: var(--mu-button_intent-color);
 
     &:not(:first-child) {
       margin-left: -1px;
-      border-left-color: var(--divider-color);
+      border-left-color: var(--mu-button-group_divider-color);
       border-top-left-radius: 0;
       border-bottom-left-radius: 0;
     }
 
     &:not(:last-child) {
-      border-right-color: var(--divider-color);
+      border-right-color: var(--mu-button-group_divider-color);
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
     }
@@ -31,10 +31,10 @@
   & > .mu-button--primary:not(.mu-button--outline),
   & > .mu-button--secondary:not(.mu-button--outline),
   & > .mu-button--danger:not(.mu-button--outline) {
-    --divider-color: rgb(255 255 255 / 0.25);
+    --mu-button-group_divider-color: rgb(255 255 255 / 0.25);
   }
 
   & > .mu-button[disabled] {
-    --divider-color: var(--mu-border-color-soft);
+    --mu-button-group_divider-color: var(--mu-border-color-soft);
   }
 }

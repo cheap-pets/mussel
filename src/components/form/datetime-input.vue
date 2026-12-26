@@ -6,7 +6,7 @@
     class="mu-datetime-input"
     dropdown-icon="calendar"
     :dropdown-class="['mu-datetime-dropdown', dropdownClass]"
-    :dropdown-style="{ '--time-cols': columns.length }"
+    :dropdown-style="{ '--mu-datetime-input_time-cols': columns.length }"
     :editable="false"
     @dropdown:show="onDropdownShow">
     <template #dropdown>
@@ -268,7 +268,7 @@
      时间列宽 52px / 列，宽随列数变化：3 列 428px、2 列 376px、1 列 324px。 */
   .mu-datetime-dropdown {
     display: grid;
-    grid-template-columns: 260px calc(52px * var(--time-cols, 3));
+    grid-template-columns: 260px calc(52px * var(--mu-datetime-input_time-cols, 3));
     grid-template-rows: 32px 196px 24px;
     gap: var(--mu-half-spacing);
 
@@ -286,7 +286,7 @@
     /* 7 行（星期头 + 固定 6 个日期行）以 28px 行距与右侧 7 行时间轮逐行居中对齐：
        上下各补 2px，行高 24px + 行距 4px。 */
     & > .mu-date-picker {
-      --mu-date-head-height: 24px;
+      --mu-date-picker_head-height: 24px;
 
       gap: var(--mu-half-spacing);
       padding-block: calc(var(--mu-half-spacing) / 2);
@@ -294,7 +294,7 @@
 
     /* 时间轮自身不占格，表头与滚轮区分别落入行 1 / 行 2 的列 2，与左侧严格齐平。 */
     & > .mu-time-picker {
-      --cell-height: 28px;
+      --mu-time-picker_cell-height: 28px;
 
       display: contents;
       min-width: 0;

@@ -1,18 +1,18 @@
 .mu-table {
-  --row-height: 36px;
-  --cell-padding: 8px;
-  --cell-line-height: 18px;
+  --mu-table_row-height: 36px;
+  --mu-table_cell-padding: 8px;
+  --mu-table_cell-line-height: 18px;
 
-  --head-row-height: 36px;
-  --footer-height: 36px;
+  --mu-table_head-row-height: 36px;
+  --mu-table_footer-height: 36px;
 
-  --head-border-bottom: 1px solid var(--mu-border-color-soft);
+  --mu-table_head-border-bottom: 1px solid var(--mu-border-color-soft);
 
-  --gridline-row: none;
-  --gridline-col: none;
+  --mu-table_gridline-row: none;
+  --mu-table_gridline-col: none;
 
-  --select-bg: var(--mu-primary-faint);
-  --hover-bg: var(--mu-gray-translucent);
+  --mu-table_select-bg: var(--mu-primary-faint);
+  --mu-table_hover-bg: var(--mu-gray-translucent);
 
   border: 1px solid var(--mu-border-color-normal);
   font-variant-numeric: tabular-nums;
@@ -34,12 +34,12 @@
     top: 0;
 
     & > tr {
-      height: var(--head-row-height);
+      height: var(--mu-table_head-row-height);
     }
   }
 
   & tr {
-    height: var(--row-height);
+    height: var(--mu-table_row-height);
   }
 }
 
@@ -49,11 +49,11 @@
 
   overflow: hidden;
 
-  padding: var(--cell-padding);
-  border-right: var(--gridline-col);
+  padding: var(--mu-table_cell-padding);
+  border-right: var(--mu-table_gridline-col);
 
   font-size: inherit;
-  line-height: var(--cell-line-height);
+  line-height: var(--mu-table_cell-line-height);
   text-overflow: ellipsis;
   white-space: nowrap;
 
@@ -72,7 +72,7 @@
 
   position: relative;
 
-  border-bottom: var(--head-border-bottom);
+  border-bottom: var(--mu-table_head-border-bottom);
 
   font-weight: 500;
 
@@ -81,18 +81,18 @@
 
 .mu-table__th--sortable {
   cursor: pointer;
-  padding: var(--cell-padding) calc(var(--cell-padding) + 18px);
+  padding: var(--mu-table_cell-padding) calc(var(--mu-table_cell-padding) + 18px);
 
   & > .mu-sort-icon {
     position: absolute;
-    right: var(--cell-padding);
+    right: var(--mu-table_cell-padding);
     font-size: 18px;
     color: var(--mu-primary-color);
   }
 }
 
 .mu-table__td {
-  border-top: var(--gridline-row);
+  border-top: var(--mu-table_gridline-row);
   font-weight: 400;
   vertical-align: middle;
   background-color: var(--mu-bg-normal);
@@ -107,7 +107,7 @@
 }
 
 .mu-table tr.mu-table__tr--selected > td {
-  background-color: var(--select-bg);
+  background-color: var(--mu-table_select-bg);
 }
 
 .mu-table--empty,
@@ -119,12 +119,12 @@
 
 .mu-table--gridlines-all,
 .mu-table--gridlines-row {
-  --gridline-row: 1px solid var(--mu-border-color-soft);
+  --mu-table_gridline-row: 1px solid var(--mu-border-color-soft);
 }
 
 .mu-table--gridlines-all,
 .mu-table--gridlines-column {
-  --gridline-col: 1px solid var(--mu-border-color-soft);
+  --mu-table_gridline-col: 1px solid var(--mu-border-color-soft);
 }
 
 .mu-table--y-scrolled thead {
@@ -158,7 +158,7 @@
   box-shadow: none;
 }
 
-// --hover-* 坐标变量由 base/table.vue 的 setHoverIndicator 系列写入；::before 行指示、::after 列指示
+// --mu-table_hover-* 坐标变量由 base/table.vue 的 setHoverIndicator 系列写入；::before 行指示、::after 列指示
 .mu-table__hover-indicator {
   pointer-events: none;
   width: 0;
@@ -169,17 +169,17 @@
     content: '';
     position: absolute;
     z-index: var(--mu-z-index-above);
-    background-color: var(--hover-bg);
+    background-color: var(--mu-table_hover-bg);
   }
 }
 
 .mu-table__hover-indicator--row,
 .mu-table__hover-indicator--cross {
   &::before {
-    top: var(--hover-row-top);
-    left: var(--hover-row-left);
-    width: var(--hover-row-width);
-    height: var(--hover-row-height);
+    top: var(--mu-table_hover-row-top);
+    left: var(--mu-table_hover-row-left);
+    width: var(--mu-table_hover-row-width);
+    height: var(--mu-table_hover-row-height);
   }
 }
 
@@ -187,9 +187,9 @@
 .mu-table__hover-indicator--cross,
 .mu-table__hover-indicator--column {
   &::after {
-    top: var(--hover-col-top);
-    left: var(--hover-col-left);
-    width: var(--hover-col-width);
-    height: var(--hover-col-height);
+    top: var(--mu-table_hover-col-top);
+    left: var(--mu-table_hover-col-left);
+    width: var(--mu-table_hover-col-width);
+    height: var(--mu-table_hover-col-height);
   }
 }

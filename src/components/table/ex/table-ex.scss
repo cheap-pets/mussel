@@ -1,11 +1,11 @@
 // 局部尺寸变量镜像 table.scss tokens（02-design.md A7）：用户可同款方式覆盖，
 // canvas 侧经 theme.js 探针读取同名变量（覆盖后经 refreshTheme/sizechange 通道重算布局）
 .mu-table-ex {
-  --row-height: 36px;
-  --cell-padding: 8px;
-  --cell-line-height: 18px;
+  --mu-table_row-height: 36px;
+  --mu-table_cell-padding: 8px;
+  --mu-table_cell-line-height: 18px;
 
-  --head-row-height: 36px;
+  --mu-table_head-row-height: 36px;
 
   position: relative;
 
@@ -81,7 +81,7 @@
 // 宽度由壳内联下发（headerShadowStyle）：min(stickyWidth, 列内容区右缘视口 x)，
 // 窄列时收口到末列右缘；此处 width:100% 仅为 bottom-shadow 与首帧兜底
 .mu-table-ex__header-shadow {
-  top: calc(var(--head-row-height, 36px) + 1px);
+  top: calc(var(--mu-table_head-row-height, 36px) + 1px);
 }
 
 .mu-table-ex__bottom-shadow {
@@ -129,14 +129,14 @@
 
   // 文本左缘一致性：浮层 left = 格左（矩形 = 整格），
   // 输入文本左缘 = left + 边框 1 + padding-left（padding − 1）= 格左 + padding，
-  // 与单元格文本左缘精确一致；--cell-padding 被覆盖时经 calc 同步成立
+  // 与单元格文本左缘精确一致；--mu-table_cell-padding 被覆盖时经 calc 同步成立
   // （1 = 输入框边框）。方角贴格格缘：.mu-input 基础圆角 4px 会使边框四角
   // 内缩、偏离格线并透出行底色，与「边框与格边框重叠」不符。
   // .mu-input 选择器通配 combo 根（combo-wrapper 根类名同为 mu-input）
   > .mu-input {
     width: 100%;
     height: 100%;
-    padding: 0 calc(var(--cell-padding, 8px) - 1px);
+    padding: 0 calc(var(--mu-table_cell-padding, 8px) - 1px);
     border-radius: 1px;
   }
 
@@ -154,10 +154,10 @@
 
     width: 100%;
     height: 100%;
-    padding: calc(var(--cell-padding, 8px) - 1px);
+    padding: calc(var(--mu-table_cell-padding, 8px) - 1px);
 
     font-family: inherit;
-    line-height: var(--cell-line-height, 18px);
+    line-height: var(--mu-table_cell-line-height, 18px);
   }
 }
 

@@ -7,7 +7,7 @@ import { spanHeightRoleOf } from '../spans/spans'
 import { readCellValue } from '../../utils'
 import { createFenwick } from './fenwick'
 
-/** 主题快照缺字段时的容错回退（与 --row-height / --cell-line-height 缺省一致） */
+/** 主题快照缺字段时的容错回退（与 --mu-table_row-height / --mu-table_cell-line-height 缺省一致） */
 const ROW_HEIGHT_FALLBACK = 36
 const LINE_HEIGHT_FALLBACK = 18
 const FONT_SIZE_FALLBACK = 14

@@ -50,8 +50,8 @@ function createCaptureWarn () {
   return { messages, warn: message => messages.push(message) }
 }
 
-// 主题夹具（row-geometry 自检同口径：--row-height 36 / --cell-padding 8 /
-// --cell-line-height 18）
+// 主题夹具（row-geometry 自检同口径：--mu-table_row-height 36 / --mu-table_cell-padding 8 /
+// --mu-table_cell-line-height 18）
 const THEME = { rowHeight: 36, cellPadding: 8, cellLineHeight: 18, fontSize: 14, fontFamily: 'test-font' }
 
 // 等宽假测量：每字符 10px（折行位置可精确断言）

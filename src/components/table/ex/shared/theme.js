@@ -120,10 +120,10 @@ export function readSnapshot (probe) {
     gray: readVar(probe, '--mu-gray'),
     fontSize: readInheritedFontSize(probe),
     fontFamily: readFont(probe, '--mu-font-sans'),
-    rowHeight: readPx(probe, '--row-height'),
-    headHeight: readPx(probe, '--head-row-height'),
-    cellPadding: readPx(probe, '--cell-padding'),
-    cellLineHeight: readPx(probe, '--cell-line-height'),
+    rowHeight: readPx(probe, '--mu-table_row-height'),
+    headHeight: readPx(probe, '--mu-table_head-row-height'),
+    cellPadding: readPx(probe, '--mu-table_cell-padding'),
+    cellLineHeight: readPx(probe, '--mu-table_cell-line-height'),
 
     // button pill 高度：未定义 → 0，消费侧 buttonHeightOf 回退
     controlHeightSmall: readPx(probe, '--mu-control-height-small'),

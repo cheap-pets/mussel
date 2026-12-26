@@ -39,7 +39,7 @@
 
 .mu-table__list-cell,
 .mu-table__tag-cell {
-  padding: calc(var(--cell-padding) - 2px);
+  padding: calc(var(--mu-table_cell-padding) - 2px);
 }
 
 .mu-table__tag-cell > .mu-tag {
@@ -56,7 +56,7 @@
   vertical-align: middle;
 
   & + .mu-button {
-    margin-left: var(--cell-padding);
+    margin-left: var(--mu-table_cell-padding);
   }
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="mu-time-picker" :style="{ '--rows': rows }">
+  <div class="mu-time-picker" :style="{ '--mu-time-picker_rows': rows }">
     <div class="mu-time-picker__header">
       <span v-for="col in cols" :key="col.key">{{ col.label }}</span>
     </div>
@@ -150,7 +150,7 @@
 
 <style>
   .mu-time-picker {
-    --cell-height: 32px;
+    --mu-time-picker_cell-height: 32px;
 
     width: 100%;
     min-width: 156px;
@@ -185,7 +185,7 @@
     align-items: stretch;
 
     width: 100%;
-    height: calc(var(--cell-height) * var(--rows, 5));
+    height: calc(var(--mu-time-picker_cell-height) * var(--mu-time-picker_rows, 5));
     border-radius: var(--mu-radius-control);
 
     font-weight: 400;
@@ -194,14 +194,14 @@
 
     & > .mu-time-picker__flag {
       position: absolute;
-      top: calc((100% - var(--cell-height)) / 2);
+      top: calc((100% - var(--mu-time-picker_cell-height)) / 2);
       right: 0;
       left: 0;
 
       display: flex;
       align-items: center;
 
-      height: var(--cell-height);
+      height: var(--mu-time-picker_cell-height);
       border-radius: var(--mu-radius-control);
 
       background-color: var(--mu-primary-translucent);
@@ -241,7 +241,7 @@
         align-items: center;
         justify-content: center;
 
-        height: var(--cell-height);
+        height: var(--mu-time-picker_cell-height);
 
         color: var(--mu-text-color-subtle);
 

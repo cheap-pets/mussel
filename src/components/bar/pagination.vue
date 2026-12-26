@@ -230,7 +230,7 @@
     }
 
     & > .mu-button:not(.mu-icon-button) {
-      --btn-padding-x: 3px;
+      --mu-button_padding-x: 3px;
     }
 
     & > .mu-button,

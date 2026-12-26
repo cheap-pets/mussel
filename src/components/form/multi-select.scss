@@ -3,11 +3,11 @@
 
   &.mu-input {
     height: auto;
-    min-height: var(--height);
+    min-height: var(--mu-input_height);
   }
 
   &[nowrap] {
     justify-content: center;
-    height: var(--height);
+    height: var(--mu-input_height);
   }
 }

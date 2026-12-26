@@ -7,7 +7,7 @@
     作用域，组件探针读不到） */
 export const TREE_INDENT = 16
 
-/** 单元格内容区 padding 缺省（--cell-padding 镜像；hitTest cellX、绘制内容
+/** 单元格内容区 padding 缺省（--mu-table_cell-padding 镜像；hitTest cellX、绘制内容
     区扣减、行高公式回退共用） */
 export const CELL_PADDING_FALLBACK = 8
 
@@ -31,7 +31,7 @@ export const FONT_FAMILY_FALLBACK = 'sans-serif'
     取同一值 */
 export const ROW_TOP_INSET = 1
 
-/** --row-height 镜像缺省（editor.js 不可 import theme.js，模块隔离；镜像
+/** --mu-table_row-height 镜像缺省（editor.js 不可 import theme.js，模块隔离；镜像
     row-geometry.js 同值容错回退） */
 export const ROW_HEIGHT_FALLBACK = 36
 

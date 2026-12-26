@@ -1,5 +1,5 @@
 .mu-segmented {
-  --mu-segmented-height: var(--mu-control-height-normal);
+  --mu-segmented_height: var(--mu-control-height-normal);
 
   position: relative;
 
@@ -7,7 +7,7 @@
   gap: 1px;
   align-items: stretch;
 
-  min-height: var(--mu-segmented-height);
+  min-height: var(--mu-segmented_height);
   padding: 2px;
   border-radius: var(--mu-radius-control);
 

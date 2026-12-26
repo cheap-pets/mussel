@@ -6,6 +6,6 @@
   }
   
   & > .mu-button:not(.mu-tool-button, .mu-icon-button, .mu-button--link) {
-    --btn-padding-x: 11px;
+    --mu-button_padding-x: calc(var(--mu-base-spacing) - 1px);
   }
 }

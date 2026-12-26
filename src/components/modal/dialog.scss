@@ -1,6 +1,6 @@
 .mu-dialog {
-  --mu-dialog-header-height: 56px;
-  --mu-dialog-footer-height: 56px;
+  --mu-dialog_header-height: 56px;
+  --mu-dialog_footer-height: 56px;
 
   position: absolute;
 
@@ -64,7 +64,7 @@
 .mu-dialog__header {
   touch-action: none;
   user-select: none;
-  height: var(--mu-dialog-header-height);
+  height: var(--mu-dialog_header-height);
   padding-right: calc(var(--mu-base-spacing) * 2);
 }
 
@@ -83,7 +83,7 @@
 .mu-dialog__footer {
   gap: var(--mu-base-spacing);
   justify-content: flex-end;
-  height: var(--mu-dialog-footer-height);
+  height: var(--mu-dialog_footer-height);
   padding: 0 calc(var(--mu-base-spacing) * 2);
 }
 

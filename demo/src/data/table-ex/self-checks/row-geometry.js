@@ -4,7 +4,7 @@
  * 覆盖（02-design.md G1-a 判据 + 改动清单 self-checks/row-geometry.js 行；
  * 实施约束 2：夹具手写 _maxLines/_resolveMaxLines/_maxItems/_render 内部字段，
  * 不依赖 G2 的 prepareColumn 扩展；约束 6：contentWidth = 列宽 − 2×padding −
- * (16×level+16)，padding 取 --cell-padding 8px）：
+ * (16×level+16)，padding 取 --mu-table_cell-padding 8px）：
  * - uniform 模式与等高算式 / layout.computeViewRows 恒等；
  * - variable 模式 topAt/totalHeight/updateHeight Δ/offsetToRow/visibleRange
  *   与测试内朴素参考实现（O(n²) 逐行累加，随机整数高度 1000 行）一致；
@@ -62,7 +62,7 @@ function assertArrayEqual (actual, expected, label) {
   return a
 }
 
-/** 主题夹具：--row-height 36 / --cell-padding 8 / --cell-line-height 18（约束 6 口径） */
+/** 主题夹具：--mu-table_row-height 36 / --mu-table_cell-padding 8 / --mu-table_cell-line-height 18（约束 6 口径） */
 const THEME = { rowHeight: 36, cellPadding: 8, cellLineHeight: 18, fontSize: 14, fontFamily: 'test-font' }
 
 /** 确定性伪随机（LCG，整数高度保证浮点求和精确，严格相等可比） */

@@ -13,7 +13,7 @@
         <mu-table-ex
           ref="canvasTableRef"
           :class="{ 'mu-dark': darkOnRoot }"
-          :style="rowHeightOverride ? { '--row-height': '48px' } : null"
+          :style="rowHeightOverride ? { '--mu-table_row-height': '48px' } : null"
           key-field="id"
           :columns="stageColumns"
           :records="stageRecords"
@@ -134,7 +134,7 @@
         </div>
 
         <div class="ct-control">
-          <span>--row-height 覆盖（48px，refreshTheme 后生效）</span>
+          <span>--mu-table_row-height 覆盖（48px，refreshTheme 后生效）</span>
           <mu-switch v-model="rowHeightOverride" />
         </div>
 
@@ -1241,7 +1241,7 @@
   const stageStyle = computed(() => {
     const style = { width: `${stageWidth.value}px`, height: `${stageHeight.value}px` }
 
-    // --row-height 覆盖须落在组件根（.mu-table-ex 自身声明 --row-height: 36px，
+    // --mu-table_row-height 覆盖须落在组件根（.mu-table-ex 自身声明 --mu-table_row-height: 36px，
     // 父容器内联会被组件根的类声明覆盖，与 DOM 版 .mu-table 同语义），经 :style 绑在标签上
     if (fontSizeOverride.value) style['font-size'] = '18px'
 
