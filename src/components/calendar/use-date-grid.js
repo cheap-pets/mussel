@@ -85,17 +85,13 @@ export function useDateGrid (model, props) {
     }
 
     const cells = []
-    let i = 1
 
-    while (true) {
+    // 固定输出 6 行 × 7 列（42 格），避免切月时行高随月份伸缩。
+    for (let i = 1; i <= 42; i++) {
       const v = i - offset
       const rowIndex = Math.floor((i - 1) / 7)
 
       cells.push(buildCell(v, rowIndex))
-
-      if (i % 7 === 0 && v >= count) break
-
-      i++
     }
 
     return cells

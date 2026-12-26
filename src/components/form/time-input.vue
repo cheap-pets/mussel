@@ -1,11 +1,13 @@
 <template>
   <combo-wrapper
     ref="wrapper"
+    v-bind="omitEditable($attrs)"
     v-model="comboValue"
     class="mu-time-input"
     dropdown-icon="clock"
     :dropdown-width="dropdownWidth"
     :dropdown-class="['mu-time-input__dropdown', dropdownClass]"
+    :editable="false"
     @dropdown:show="picker?.updatePosition()">
     <template #dropdown>
       <time-picker
@@ -29,13 +31,14 @@
   import { toTimeString } from '@/utils/date'
   import { t } from '@/langs'
 
+  import { omitEditable } from './input'
   import { useFieldModel } from '../form/validation'
   import { timeStepProp } from '../calendar/constants'
 
   import ComboWrapper from './combo-wrapper.vue'
   import TimePicker from '../calendar/time-picker.vue'
 
-  defineOptions({ name: 'MusselTimeInput' })
+  defineOptions({ name: 'MusselTimeInput', inheritAttrs: false })
 
   const props = defineProps({
     format: { type: String, default: 'HH:mm:ss' },
@@ -54,7 +57,7 @@
 
   const comboValue = computed({
     get: () => toTimeString(model.value, props.format),
-    set: v => { model.value = v }
+    set: v => { if (v == null) model.value = null }
   })
 
   function updateModelValue () {
@@ -70,6 +73,10 @@
 <style>
   .mu-time-input__dropdown > .mu-time-picker {
     background: none;
+
+    & > .mu-time-picker__body {
+      margin-top: var(--mu-half-spacing);
+    }
   }
 
   .mu-time-input__accept-button {

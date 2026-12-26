@@ -1,24 +1,20 @@
 <template>
   <combo-wrapper
     ref="wrapper"
+    v-bind="omitEditable($attrs)"
     v-model="comboValue"
     class="mu-date-range-input"
     dropdown-icon="calendar"
     :dropdown-class="['mu-date-dropdown', dropdownClass]"
-    @dropdown:show="syncCursor"
-    @blur="syncInput"
-    @enter="syncInput">
+    :editable="false"
+    @dropdown:show="syncCursor">
     <template #dropdown>
-      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text">
+      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text" tool-size="small">
         <div class="px-1x">
           {{ caption }}
         </div>
-        <mu-button
-          class="ml-auto"
-          :caption="$t('Datetime.TODAY')"
-          :disabled="todayDisabled"
-          @click="goToday" />
         <mu-icon-button
+          class="ml-auto"
           icon="chevronUp"
           :disabled="prevMonthDisabled"
           @click="goPrevMonth" />
@@ -26,6 +22,10 @@
           icon="chevronDown"
           :disabled="nextMonthDisabled"
           @click="goNextMonth" />
+        <mu-button
+          :caption="$t('Datetime.TODAY')"
+          :disabled="todayDisabled"
+          @click="goToday" />
       </mu-toolbar>
       <date-range-picker
         ref="panel"
@@ -43,6 +43,7 @@
   import { ref, shallowRef, computed, watch } from 'vue'
 
   import { t as $t } from '@/langs'
+  import { omitEditable } from './input'
   import { useFieldModel } from '../form/validation'
   import { DEFAULT_FORMAT, dateProps } from '../calendar/constants'
   import {
@@ -64,7 +65,7 @@
   import ComboWrapper from './combo-wrapper.vue'
   import DateRangePicker from '../calendar/date-range-picker.vue'
 
-  defineOptions({ name: 'MusselDateRangeInput' })
+  defineOptions({ name: 'MusselDateRangeInput', inheritAttrs: false })
 
   const props = defineProps({
     ...dateProps,
@@ -121,9 +122,7 @@
         (endDate ? toDateString(endDate, displayFormat.value) : '')
     },
     set (v) {
-      const [start, end] = String(v ?? '').split('~')
-
-      setRange(toDateObject(start.trim()), toDateObject(end?.trim()))
+      if (v == null) model.value = null
     }
   })
 
@@ -183,10 +182,6 @@
 
   function syncCursor () {
     setDisplayMonth(anchorDate())
-  }
-
-  function syncInput () {
-    wrapper.value?.syncInput()
   }
 
   function goPrevMonth () {

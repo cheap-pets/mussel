@@ -1,30 +1,18 @@
 <template>
-  <div class="mu-quarter-picker gap-half">
-    <div class="mu-date-grid flex-3">
-      <div
-        class="mu-date-cell"
-        :disabled="prevDecadeDisabled || null"
-        @click="goPrevDecade">
-        <mu-icon icon="chevronLeft" />
+  <div class="mu-quarter-picker">
+    <decade-year-panel
+      :start-year="startYear"
+      :chosen-year="chosenYear"
+      :current-year="current.year"
+      :years="years"
+      :bounds="bounds"
+      @prev-decade="setStartYear(startYear - 10)"
+      @next-decade="setStartYear(startYear + 10)"
+      @year-click="onYearCellClick" />
+    <div class="mu-date-grid mu-quarter-picker__quarters">
+      <div class="mu-quarter-picker__title">
+        {{ $t('Datetime.QUARTER') }}
       </div>
-      <div
-        v-for="y in years" :key="y"
-        :present="y === current.year || null"
-        :selected="y === chosenYear || null"
-        :disabled="isYearOutOfRange(y, bounds) || null"
-        class="mu-date-cell"
-        @click="onYearClick(y)">
-        {{ y }}
-      </div>
-      <div
-        class="mu-date-cell"
-        :disabled="nextDecadeDisabled || null"
-        @click="goNextDecade">
-        <mu-icon icon="chevronRight" />
-      </div>
-    </div>
-    <div class="flex-divider flex-divider--pill" />
-    <div class="mu-date-grid flex-1">
       <div
         v-for="(label, q) in quarters" :key="q"
         :muted="!isActiveDecade || null"
@@ -46,10 +34,11 @@
   import { toQuarterObject, quarterEquals } from '@/utils/date'
   import {
     normalizeQuarterBounds,
-    isYearOutOfRange,
     isQuarterOutOfRange
   } from './date-bounds'
   import { useDecadePicker } from './use-decade-picker'
+
+  import DecadeYearPanel from './decade-year-panel.vue'
 
   defineOptions({ name: 'MusselQuarterPicker' })
 
@@ -73,14 +62,6 @@
     onYearCellClick
   } = useDecadePicker(model, toQuarterObject, current.year)
 
-  const prevDecadeDisabled = computed(() =>
-    bounds.value.min != null && startYear.value <= bounds.value.min.year
-  )
-
-  const nextDecadeDisabled = computed(() =>
-    bounds.value.max != null && startYear.value + 10 > bounds.value.max.year
-  )
-
   const currentQuarter = computed(() =>
     isActiveDecade.value && chosenYear.value === current.year && current.quarter
   )
@@ -88,24 +69,6 @@
   const selectedQuarter = computed(() =>
     isActiveDecade.value && chosenYear.value === selected.value?.year && selected.value?.quarter
   )
-
-  function goPrevDecade () {
-    if (prevDecadeDisabled.value) return
-
-    setStartYear(startYear.value - 10)
-  }
-
-  function goNextDecade () {
-    if (nextDecadeDisabled.value) return
-
-    setStartYear(startYear.value + 10)
-  }
-
-  function onYearClick (year) {
-    if (isYearOutOfRange(year, bounds.value)) return
-
-    onYearCellClick(year)
-  }
 
   function onQuarterCellClick (quarter) {
     if (!isActiveDecade.value) return
@@ -126,15 +89,34 @@
 
 <style>
   .mu-quarter-picker {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    column-gap: var(--mu-half-spacing);
+
+    &::before {
+      content: '';
+      grid-area: 1 / 2;
+      background-color: var(--mu-border-color-soft);
+    }
+
+    & > .mu-decade-year-panel {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .mu-quarter-picker__quarters {
+    grid-area: 1 / 3;
+    grid-template-rows: repeat(6, 1fr);
+  }
+
+  .mu-quarter-picker__title {
     display: flex;
-    flex-direction: column;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: center;
 
-    & > .mu-date-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    & > .mu-date-grid:last-child {
-      grid-template-columns: repeat(4, 1fr);
-    }
+    font-size: var(--mu-font-size-small);
+    font-weight: 600;
+    color: var(--mu-text-color-soft);
   }
 </style>

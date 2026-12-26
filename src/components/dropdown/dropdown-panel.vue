@@ -9,7 +9,8 @@
       :style="[sizeStyle, popupStyle, $attrs.style]"
       @click="onClick"
       @mouseover.stop="clearHideTimer"
-      @mouseleave.stop="delayHide">
+      @mouseleave.stop="delayHide"
+      @wheel.stop="onWheel">
       <div v-if="scrollbar && !!$slots.default" class="mu-scrollbar__tracks" />
       <slot>
         <slot name="header" />
@@ -188,6 +189,50 @@
     ) {
       hide()
     }
+  }
+
+  function isScrollableOverflow (value) {
+    return value === 'auto' || value === 'scroll' || value === 'overlay'
+  }
+
+  function canScrollAxis ({ delta, overflow, pos, client, scroll }) {
+    if (!delta || !isScrollableOverflow(overflow) || scroll - client <= 1) return false
+
+    return delta > 0 ? pos + client < scroll - 1 : pos > 0
+  }
+
+  function canElementScroll (el, deltaX, deltaY) {
+    const style = window.getComputedStyle(el)
+
+    return (
+      canScrollAxis({
+        delta: deltaY,
+        overflow: style.overflowY,
+        pos: el.scrollTop,
+        client: el.clientHeight,
+        scroll: el.scrollHeight
+      }) ||
+      canScrollAxis({
+        delta: deltaX,
+        overflow: style.overflowX,
+        pos: el.scrollLeft,
+        client: el.clientWidth,
+        scroll: el.scrollWidth
+      })
+    )
+  }
+
+  function onWheel (event) {
+    // 仅 stopPropagation 无法阻止浏览器默认滚动；无匹配方向可滚动容器时再 preventDefault
+    if (event.ctrlKey || (!event.deltaX && !event.deltaY)) return
+
+    const target = event.target?.nodeType === 1 ? event.target : event.target?.parentNode
+    const scrollable = findUp(target, el => {
+      if (canElementScroll(el, event.deltaX, event.deltaY)) return true
+      if (el === panelEl.value) return false
+    })
+
+    if (!scrollable) event.preventDefault()
   }
 
   function onCaptureEscKeyDown (event) {

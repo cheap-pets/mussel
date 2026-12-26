@@ -5,7 +5,7 @@
     margin-left: var(--mu-half-spacing);
   }
   
-  & > .mu-button:not(.mu-tool-button) {
-    padding: 0 11px;
+  & > .mu-button:not(.mu-tool-button, .mu-icon-button) {
+    --btn-padding-x: 11px;
   }
 }

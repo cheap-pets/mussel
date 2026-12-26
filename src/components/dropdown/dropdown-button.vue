@@ -3,7 +3,7 @@
     <mu-button :icon="icon" :caption="caption" @click="collapse">
       <slot />
     </mu-button>
-    <mu-button v-if="dropdownIconAttrs" class="mu-button mu-icon-button" :active="dropdownVisible" v-on="wrapperEvents">
+    <mu-button v-if="dropdownIconAttrs" class="mu-icon-button" :active="dropdownVisible" v-on="splitArrowEvents">
       <mu-icon v-bind="dropdownIconAttrs" />
     </mu-button>
   </mu-button-group>
@@ -14,7 +14,7 @@
     v-on="wrapperEvents">
     <slot>
       <mu-icon v-if="icon" :icon="icon" />
-      {{ caption }}
+      <span v-if="caption">{{ caption }}</span>
     </slot>
     <mu-icon v-if="dropdownIconAttrs" v-bind="dropdownIconAttrs" />
   </mu-button>
@@ -71,6 +71,14 @@
     expand,
     collapse
   } = useDropdown(props, emit)
+
+  const splitArrowEvents = {
+    ...wrapperEvents,
+    click (event) {
+      wrapperEvents.click(event)
+      event.stopPropagation()
+    }
+  }
 
   defineExpose({
     dropdownVisible,

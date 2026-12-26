@@ -3,16 +3,22 @@ import './button.scss'
 import { inject, computed } from 'vue'
 import { warn } from '../../utils/warn'
 
-const baseButtonProps = {
+export const BUTTON_COLORS = ['normal', 'primary', 'secondary', 'danger']
+export const BUTTON_SIZES = ['small', 'normal', 'large']
+export const BUTTON_STYLES = ['normal', 'outline', 'text', 'link']
+
+const DEPRECATED_COLORS = ['primary', 'secondary', 'danger']
+
+export const baseButtonProps = {
   disabled: Boolean,
   toggle: Boolean,
   color: {
     type: String,
-    validator: v => ['normal', 'primary', 'secondary', 'danger'].includes(v)
+    validator: v => BUTTON_COLORS.includes(v)
   }
 }
 
-const deprecatedColorProps = {
+export const deprecatedColorProps = {
   primary: Boolean,
   secondary: Boolean,
   danger: Boolean
@@ -24,11 +30,11 @@ export const buttonProps = {
   pill: Boolean,
   size: {
     type: String,
-    validator: v => ['small', 'normal', 'large'].includes(v)
+    validator: v => BUTTON_SIZES.includes(v)
   },
   buttonStyle: {
     type: String,
-    validator: v => ['normal', 'outline', 'text', 'link'].includes(v)
+    validator: v => BUTTON_STYLES.includes(v)
   }
 }
 
@@ -40,6 +46,21 @@ export const toolButtonProps = {
   }
 }
 
+export function resolveDeprecatedColor (source, component, shouldWarn = true) {
+  const color = DEPRECATED_COLORS.find(key => source?.[key])
+
+  if (color && shouldWarn) {
+    warn({
+      component,
+      message:
+        'props primary/secondary/danger are deprecated and will be removed in future versions. ' +
+        'Use color="primary/secondary/danger" instead.'
+    })
+  }
+
+  return color
+}
+
 export function onButtonKeydown (event) {
   if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault()
@@ -47,11 +68,11 @@ export function onButtonKeydown (event) {
 }
 
 export function useButton (props, options = {}) {
-  const { componentName = 'Button', fixedStyle } = options
+  const { componentName = 'Button', fixedStyle, active } = options
 
   const group = inject('buttonGroup', null)
-  const toolSize = !group && inject('toolSize', {})
-  const defaultButtonStyle = !group && inject('defaultButtonStyle', {})
+  const toolSize = inject('toolSize', {})
+  const defaultButtonStyle = inject('defaultButtonStyle', {})
 
   const isDisabled = computed(() =>
     props.disabled || group?.disabled || null
@@ -62,52 +83,42 @@ export function useButton (props, options = {}) {
   }
 
   const colorClass = computed(() => {
-    function resolve (source, component) {
-      if (!source) return null
-      if (source.color) return source.color
+    const ownColor = props.color || resolveDeprecatedColor(props, componentName)
+    const groupColor = group && (group.color || resolveDeprecatedColor(group, 'ButtonGroup', false))
 
-      const color =
-        ['primary', 'secondary', 'danger'].find(key => source[key])
+    return resolveClassName(ownColor || groupColor)
+  })
 
-      if (color) {
-        warn({
-          component,
-          message:
-            'props primary/secondary/danger are deprecated and will be removed in future versions. ' +
-            'Use color="primary/secondary/danger" instead.'
-        })
-      }
+  const resolvedStyle = computed(() => {
+    const fallback = group ? null : defaultButtonStyle?.value
 
-      return color
-    }
+    return fixedStyle || props.buttonStyle || group?.buttonStyle || fallback
+  })
 
-    return resolveClassName(
-      resolve(props, componentName) || resolve(group, 'ButtonGroup')
-    )
+  const resolvedSize = computed(() => {
+    const size = props.size || group?.size || toolSize?.value
+
+    return fixedStyle && size === 'large' ? 'normal' : size
   })
 
   const extraClass = computed(() => {
-    let { size, buttonStyle, pill } = group || props
-
-    size ||= toolSize.value
-    buttonStyle = fixedStyle || buttonStyle || defaultButtonStyle.value
-
-    if (fixedStyle) {
-      pill = false
-
-      if (size === 'large') size = 'normal'
-    }
+    const pill = !fixedStyle && (props.pill || group?.pill) && resolvedStyle.value !== 'link'
 
     return [
-      resolveClassName(size),
-      resolveClassName(buttonStyle),
-      resolveClassName(pill && buttonStyle !== 'link' && 'pill')
+      resolveClassName(resolvedSize.value),
+      resolveClassName(resolvedStyle.value),
+      resolveClassName(pill && 'pill')
     ].filter(Boolean)
   })
+
+  function onClick () {
+    if (props.toggle && active) active.value = !active.value
+  }
 
   return {
     isDisabled,
     colorClass,
-    extraClass
+    extraClass,
+    onClick
   }
 }

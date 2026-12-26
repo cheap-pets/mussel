@@ -83,9 +83,12 @@ export default {
       '四季度'
     ],
 
+    YEAR: '年份',
+    QUARTER: '季度',
     HOUR: '时',
     MINUTE: '分',
-    SECOND: '秒'
+    SECOND: '秒',
+    NO_DATE: '请选择日期'
   },
 
   Validation: {

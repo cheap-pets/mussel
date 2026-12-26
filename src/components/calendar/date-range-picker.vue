@@ -140,7 +140,7 @@
 
   .mu-date-range-picker__head {
     place-items: center;
-    height: 32px;
+    height: var(--mu-date-head-height, 32px);
     font-weight: 600;
     color: var(--mu-text-color-soft);
   }
@@ -149,11 +149,10 @@
     flex: 1;
   }
 
-  /* 区间视觉：中间单元格铺平、端点保留外侧弧度，使区间连成完整胶囊。 */
+  /* 区间视觉：默认保留单元格圆角（保证悬停胶囊感）；仅范围中段铺平、端点保留外侧弧度。 */
   .mu-date-range-picker__body .mu-date-cell {
-    border-radius: 0;
-
     &[in-range] {
+      border-radius: 0;
       background-color: var(--mu-primary-faint);
     }
 

@@ -17,10 +17,6 @@
         </template>
       </mu-dropdown-button>
       <template v-if="!monthDropdown?.dropdownVisible">
-        <mu-button
-          :caption="$t('Datetime.TODAY')"
-          :disabled="todayDisabled"
-          @click="onTodayClick" />
         <mu-icon-button
           icon="chevronUp"
           :disabled="prevMonthDisabled"
@@ -29,6 +25,10 @@
           icon="chevronDown"
           :disabled="nextMonthDisabled"
           @click="goNextMonth" />
+        <mu-button
+          :caption="$t('Datetime.TODAY')"
+          :disabled="todayDisabled"
+          @click="onTodayClick" />
       </template>
     </mu-toolbar>
     <date-picker
@@ -78,9 +78,9 @@
   const todayDisabled = computed(() => isDateOutOfRange(todayObj, bounds.value))
 
   const caption = computed(() => {
-    const startY = monthDropdown.value?.dropdownVisible && monthSelector.value?.startYear
+    const startY = monthDropdown.value?.dropdownVisible ? monthSelector.value?.startYear : null
 
-    return startY
+    return startY != null
       ? `${startY} ~ ${startY + 9}`
       : $t('Datetime.YEAR_AND_MONTH', displayYear.value, $t('Datetime.MONTHS_SHORT')[displayMonth.value])
   })

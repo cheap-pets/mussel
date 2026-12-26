@@ -72,19 +72,9 @@ export const catalog = [
         desc: '色板与 HEX 输入'
       },
       {
-        path: 'form/date-input',
-        title: 'DateInput 日期输入',
-        desc: 'date / week / month / quarter / year'
-      },
-      {
-        path: 'form/date-range-input',
-        title: 'DateRangeInput 日期范围',
-        desc: '范围面板、字符串值与清空'
-      },
-      {
-        path: 'form/time-input',
-        title: 'TimeInput 时间输入',
-        desc: '时 / 分 / 秒与步进'
+        path: 'form/date-time',
+        title: '日期时间输入',
+        desc: 'DateInput / DateRangeInput / TimeInput / DatetimeInput'
       },
       {
         path: 'form/form',

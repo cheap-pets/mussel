@@ -3,27 +3,27 @@
     <div class="mu-date-grid mu-week-picker__head">
       <span v-for="w in daysOfWeek" :key="w">{{ w }}</span>
     </div>
-    <div
-      class="mu-date-grid mu-week-picker__body"
-      @mouseleave="hoveredRow = null">
+    <div class="mu-week-picker__body">
       <div
-        v-for="(cell, i) in data" :key="i"
-        class="mu-date-cell"
-        :muted="cell.prev || cell.next"
-        :present="cell.present"
-        :disabled="disabledRows.has(cell.rowIndex) || null"
-        :row-hover="(!disabledRows.has(cell.rowIndex) && cell.rowIndex === hoveredRow) || null"
-        :row-selected="cell.rowIndex === selectedRow || null"
-        @click="onCellClick(cell)"
-        @mouseenter="hoveredRow = cell.rowIndex">
-        {{ cell.date }}
+        v-for="row in rows" :key="row.rowIndex"
+        class="mu-week-picker__row"
+        :selected="row.rowIndex === selectedRow || null"
+        :disabled="row.disabled || null"
+        @click="onRowClick(row)">
+        <div
+          v-for="cell in row.cells" :key="cell.date"
+          class="mu-date-cell"
+          :muted="cell.prev || cell.next"
+          :present="cell.present">
+          {{ cell.date }}
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-  import { ref, computed } from 'vue'
+  import { computed } from 'vue'
 
   import { dateEquals, toDateObject } from '@/utils/date'
   import { normalizeBounds, isWeekOutOfRange } from './date-bounds'
@@ -45,9 +45,6 @@
 
   const bounds = computed(() => normalizeBounds(props.min, props.max))
 
-  // 当前悬停的行索引，mouseleave 时清空。
-  const hoveredRow = ref(null)
-
   const disabledRows = computed(() => {
     const set = new Set()
     const cells = data.value
@@ -59,6 +56,25 @@
     }
 
     return set
+  })
+
+  // 按 7 个一组切为行数据，整行作为单一容器参与悬停 / 选中 / 禁用渲染，
+  // 避免逐格半透明背景在亚像素边界产生细缝或叠色。
+  const rows = computed(() => {
+    const cells = data.value
+    const result = []
+
+    for (let i = 0; i < cells.length; i += 7) {
+      const rowIndex = cells[i].rowIndex
+
+      result.push({
+        rowIndex,
+        disabled: disabledRows.value.has(rowIndex),
+        cells: cells.slice(i, i + 7)
+      })
+    }
+
+    return result
   })
 
   // 选中行：在网格中定位与 model 值匹配的单元格，取其行号。
@@ -76,12 +92,12 @@
     return cell?.rowIndex ?? null
   })
 
-  // 行选：点击任意单元格选中整行，返回该行第一天的日期。
+  // 行选：点击任意位置选中整行，返回该行第一天的日期。
   // 若第一天属于上月（首行偏移），则返回当月 1 号。
-  function onCellClick (cell) {
-    if (disabledRows.value.has(cell.rowIndex)) return
+  function onRowClick (row) {
+    if (row.disabled) return
 
-    const firstInRow = data.value[cell.rowIndex * 7]
+    const firstInRow = row.cells[0]
     const { year: y, month: m } = displayDate.value
 
     const result = firstInRow.prev
@@ -92,7 +108,7 @@
       model.value = result
     }
 
-    emit('dateCellClick', cell)
+    emit('dateCellClick', firstInRow)
   }
 </script>
 
@@ -114,55 +130,67 @@
     }
   }
 
-  .mu-week-picker__head,
-  .mu-week-picker__body {
-    grid-template-columns: repeat(7, 1fr);
-  }
-
   .mu-week-picker__head {
-    column-gap: 0;
+    grid-template-columns: repeat(7, 1fr);
     place-items: center;
 
-    height: 32px;
+    height: var(--mu-date-head-height, 32px);
 
     font-weight: 600;
     color: var(--mu-text-color-soft);
   }
 
   .mu-week-picker__body {
+    cursor: default;
+
+    display: flex;
     flex: 1;
-    column-gap: 0;
+    flex-direction: column;
+    gap: var(--mu-half-spacing);
+
+    font-size: var(--mu-font-size-normal);
+    font-weight: 400;
+    color: var(--mu-text-color-normal);
   }
 
-  /* 行选模式：禁用单元格独立的 hover 高亮，改由 [row-hover] 统一控制整行。 */
-  .mu-week-picker__body .mu-date-cell:hover {
-    background-color: transparent;
-  }
+  /* 整行背景为单个圆角矩形，悬停与选中共用，列间距与 date-picker 保持一致。 */
+  .mu-week-picker__row {
+    cursor: pointer;
 
-  .mu-week-picker__body .mu-date-cell[row-hover] {
-    background-color: var(--mu-gray-translucent);
-  }
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    flex: 1;
+    gap: var(--mu-half-spacing);
 
-  .mu-week-picker__body .mu-date-cell[row-selected] {
-    color: var(--mu-primary-color);
-    background-color: var(--mu-primary-translucent);
-  }
+    border-radius: var(--mu-radius-control);
 
-  .mu-week-picker__body .mu-date-cell[row-selected][disabled] {
-    color: var(--mu-text-color-muted);
-  }
-
-  /* 行选视觉：仅每行首尾单元格保留对应侧的边框弧度，中间单元格拉直，
-     使整行高亮连成一个完整的胶囊。 */
-  .mu-week-picker__body .mu-date-cell {
-    border-radius: 0;
-
-    &:nth-child(7n + 1) {
-      border-radius: var(--mu-radius-control) 0 0 var(--mu-radius-control);
+    &:hover {
+      background-color: var(--mu-gray-translucent);
     }
 
-    &:nth-child(7n) {
-      border-radius: 0 var(--mu-radius-control) var(--mu-radius-control) 0;
+    &[selected] {
+      font-weight: 600;
+      color: var(--mu-primary-color);
+      background-color: var(--mu-primary-translucent);
+    }
+
+    &[disabled] {
+      pointer-events: none;
+      color: var(--mu-text-color-muted);
+    }
+
+    & > .mu-date-cell {
+      border-radius: 0;
+      background-color: transparent;
+    }
+
+    & > .mu-date-cell:hover {
+      background-color: transparent;
+    }
+
+    /* 禁用行内的日期格保持 muted 文字色，避免 [present] 颜色干扰。 */
+    &[disabled] > .mu-date-cell {
+      color: var(--mu-text-color-muted);
     }
   }
 </style>

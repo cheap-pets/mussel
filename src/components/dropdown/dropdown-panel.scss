@@ -19,6 +19,7 @@
 
   &.mu-scrollbar {
     overflow: auto;
+    overscroll-behavior: contain;
   }
 
   &[position="top"],
@@ -62,5 +63,6 @@
 }
 
 .mu-dropdown-panel__items {
+  overscroll-behavior: contain;
   max-height: calc(var(--mu-list-item-height) * 8);
 }

@@ -134,6 +134,14 @@ export function useInput (model, props, emit) {
   }
 }
 
+export function omitEditable (attrs) {
+  const rest = { ...attrs }
+
+  delete rest.editable
+
+  return rest
+}
+
 export function useDebouncedRef (value, delay = 500) {
   return customRef((track, trigger) => {
     const debouncedTrigger = debounce(trigger, delay)

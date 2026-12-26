@@ -30,12 +30,9 @@
   const {
     isDisabled,
     colorClass,
-    extraClass
-  } = useButton(props, { componentName: 'ToolButton', fixedStyle: 'text' })
+    extraClass,
+    onClick
+  } = useButton(props, { componentName: 'ToolButton', fixedStyle: 'text', active })
 
   const isIconOnly = computed(() => Boolean(props.icon && !props.caption))
-
-  function onClick () {
-    if (props.toggle) active.value = !active.value
-  }
 </script>

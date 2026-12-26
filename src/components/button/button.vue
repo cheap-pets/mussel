@@ -29,10 +29,7 @@
   const {
     isDisabled,
     colorClass,
-    extraClass
-  } = useButton(props)
-
-  function onClick () {
-    if (props.toggle) active.value = !active.value
-  }
+    extraClass,
+    onClick
+  } = useButton(props, { active })
 </script>

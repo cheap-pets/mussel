@@ -22,7 +22,7 @@ demo/
 └── dist/                      # 构建输出（demo/dist/<分类>/<页面>/）
 ```
 
-44 个页面 + 首页（数量以 `src/catalog.js` 为准）。
+42 个页面 + 首页（数量以 `src/catalog.js` 为准）。
 
 ## 本地预览
 
@@ -47,9 +47,7 @@ URL 规则：`/<分类>/<页面>/`，与 `demo/src` 目录及 `catalog.js` 的 `
 - select/ · Select 选择器
 - combo-box/ · ComboBox 组合框
 - color-input/ · ColorInput 颜色输入
-- date-input/ · DateInput 日期输入
-- date-range-input/ · DateRangeInput 日期范围
-- time-input/ · TimeInput 时间输入
+- date-time/ · 日期时间输入 DateInput/DateRangeInput/TimeInput/DatetimeInput
 - form/ · Form 表单
 
 ### 数据展示 data（/data/）

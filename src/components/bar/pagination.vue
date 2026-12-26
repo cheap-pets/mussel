@@ -229,8 +229,8 @@
       white-space: nowrap;
     }
 
-    & > .mu-button {
-      padding: 0 3px;
+    & > .mu-button:not(.mu-icon-button) {
+      --btn-padding-x: 3px;
     }
 
     & > .mu-button,

@@ -8,6 +8,7 @@
   import './toolbar.scss'
 
   import { toRef, provide } from 'vue'
+  import { BUTTON_STYLES } from '../button/button'
 
   defineOptions({ name: 'MusselToolbar' })
 
@@ -16,7 +17,10 @@
       type: String,
       validator: v => ['small', 'normal'].includes(v)
     },
-    defaultButtonStyle: String
+    defaultButtonStyle: {
+      type: String,
+      validator: v => BUTTON_STYLES.includes(v)
+    }
   })
 
   provide('toolSize', toRef(props, 'toolSize'))

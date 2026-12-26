@@ -82,9 +82,12 @@ export default {
       'Q4'
     ],
 
+    YEAR: 'Year',
+    QUARTER: 'Quarter',
     HOUR: 'Hour',
     MINUTE: 'Minute',
-    SECOND: 'Second'
+    SECOND: 'Second',
+    NO_DATE: 'Select date'
   },
 
   Validation: {

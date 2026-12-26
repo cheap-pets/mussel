@@ -1,28 +1,25 @@
 <template>
-  <div class="mu-time-picker">
+  <div class="mu-time-picker" :style="{ '--rows': rows }">
     <div class="mu-time-picker__header">
-      <span>{{ $t('Datetime.HOUR') }}</span>
-      <span>{{ $t('Datetime.MINUTE') }}</span>
-      <span>{{ $t('Datetime.SECOND') }}</span>
+      <span v-for="col in cols" :key="col.key">{{ col.label }}</span>
     </div>
     <div ref="body" class="mu-time-picker__body">
       <div class="mu-time-picker__flag">
-        <span>:</span>
-        <span>:</span>
+        <span v-for="i in cols.length - 1" :key="i">:</span>
       </div>
       <div
-        v-for="key in ['hour', 'minute', 'second']"
-        :key="key"
-        :class="['mu-time-picker__col', `mu-time-picker__${key}-col`]"
-        @scroll="onScroll(key, $event)">
+        v-for="col in cols"
+        :key="col.key"
+        :class="['mu-time-picker__col', `mu-time-picker__${col.key}-col`]"
+        @scroll="onScroll(col.key, $event)">
         <a
-          v-for="(v, idx) in columns[key].options"
+          v-for="(v, idx) in col.options"
           :key="idx"
-          :active="(v && parseInt(v) === time[key]) || null"
-          :disabled="!v || null"
-          :data-key="v ? parseInt(v) : undefined"
-          @click="scrollToCenter(key, parseInt(v))">
-          {{ v }}
+          :active="(v !== '' && v === time[col.key]) || null"
+          :disabled="v === '' || null"
+          :data-key="v === '' ? undefined : v"
+          @click="onItemClick(col.key, v)">
+          {{ v === '' ? '' : padZero(v) }}
         </a>
       </div>
     </div>
@@ -33,8 +30,8 @@
   import { shallowRef, reactive, computed, watch, nextTick, onMounted } from 'vue'
   import { debounce } from 'throttle-debounce'
 
-  import { t as $t } from '@/langs'
   import { timeStepProp } from './constants'
+  import { buildTimeColumns } from './time-options'
   import { toTimeObject, toTimeString } from '@/utils/date.js'
 
   defineOptions({ name: 'MusselTimePicker' })
@@ -46,6 +43,13 @@
 
   const props = defineProps({
     format: { type: String, default: 'HH:mm:ss' },
+
+    // 滚轮可视行数（奇数）：顶行 / 底行为空占位。
+    rows: {
+      type: Number,
+      default: 5,
+      validator: v => v >= 3 && v % 2 === 1
+    },
     minuteStep: timeStepProp,
     secondStep: timeStepProp
   })
@@ -62,36 +66,21 @@
     return String(n).padStart(2, '0')
   }
 
-  function genItems (step) {
-    return step
-      ? Array.from({ length: Math.ceil(60 / step) }, (_, i) => padZero(i * step))
-      : ['00']
-  }
+  // 数据项前后各留 (rows - 1) / 2 个空占位项，保证首尾项能滚到轮轴位置。
+  const pad = computed(() => (props.rows - 1) / 2)
 
   function padItems (items) {
-    return ['', '', ...items, '', '']
+    const padding = Array.from({ length: pad.value }, () => '')
+
+    return [...padding, ...items, ...padding]
   }
 
-  const hours = padItems(Array.from({ length: 24 }, (_, i) => padZero(i)))
-  const minutes = computed(() => padItems(genItems(props.minuteStep)))
-  const seconds = computed(() => padItems(genItems(props.secondStep)))
+  // 可见列由步进配置生成（step 为 0 隐藏对应列），再补前后空占位。
+  const cols = computed(() =>
+    buildTimeColumns(props).map(col => ({ ...col, options: padItems(col.values) }))
+  )
 
-  const columns = reactive({
-    hour: {
-      label: $t('Datetime.HOUR'),
-      options: hours
-    },
-    minute: {
-      label: $t('Datetime.MINUTE'),
-      options: minutes
-    },
-    second: {
-      label: $t('Datetime.SECOND'),
-      options: seconds
-    }
-  })
-
-  function scrollToCenter (key, v) {
+  function scrollToCenter (key, v, behavior = 'smooth') {
     const el = body.value?.querySelector(`.mu-time-picker__${key}-col > a[data-key="${v}"]`)
 
     if (!el) return
@@ -99,22 +88,20 @@
     const col = el.parentElement
     const top = el.offsetTop - (col.clientHeight - el.offsetHeight) / 2
 
-    col.scrollTo({ top, behavior: 'smooth' })
+    col.scrollTo({ top, behavior })
   }
 
   // 滚动停止后同步选中项（debounce 100ms 模拟 scrollend，兼容老浏览器）。
   function syncFromScroll (key, col) {
     const cell = col.firstElementChild.offsetHeight
 
-    // padItems 在数据项前后各加了 2 个空占位项，数据项位于 [padStart, len - padEnd)。
     const len = col.children.length
-    const padStart = 2
-    const padEnd = 2
+    const p = pad.value
 
     let idx = Math.round((col.scrollTop + (col.clientHeight - cell) / 2) / cell)
 
     // 钳位到有效数据项范围，避免越界取到空占位项。
-    idx = Math.max(padStart, Math.min(idx, len - padEnd - 1))
+    idx = Math.max(p, Math.min(idx, len - p - 1))
 
     const v = Number(col.children[idx].textContent)
 
@@ -137,8 +124,12 @@
     debouncedSync[key](e.currentTarget)
   }
 
+  function onItemClick (key, v) {
+    if (v !== '') scrollToCenter(key, v)
+  }
+
   const updatePosition = debounce(100, () => {
-    ['hour', 'minute', 'second'].forEach(key => scrollToCenter(key, time[key]))
+    cols.value.forEach(col => scrollToCenter(col.key, time[col.key]))
   })
 
   // model 变化时同步 time；外部变化（非内部滚动）还需滚动定位。
@@ -162,7 +153,7 @@
     --cell-height: 32px;
 
     width: 100%;
-    min-width: 180px;
+    min-width: 156px;
     max-width: 240px;
     background-color: var(--mu-bg-normal);
   }
@@ -174,6 +165,8 @@
     width: 100%;
     height: 32px;
     border-radius: var(--mu-radius-control);
+
+    font-size: var(--mu-font-size-small);
 
     background-color: var(--mu-bg-strong);
 
@@ -192,13 +185,16 @@
     align-items: stretch;
 
     width: 100%;
-    height: calc(var(--cell-height) * 5);
+    height: calc(var(--cell-height) * var(--rows, 5));
+    border-radius: var(--mu-radius-control);
 
     font-weight: 400;
 
+    background-color: var(--mu-bg-muted);
+
     & > .mu-time-picker__flag {
       position: absolute;
-      top: calc(var(--cell-height) * 2);
+      top: calc((100% - var(--cell-height)) / 2);
       right: 0;
       left: 0;
 
@@ -230,6 +226,9 @@
       overflow: auto;
       flex: 1 1 0;
 
+      /* 上下边缘渐隐弱化空位与远端刻度，中心选中带保持在 col 外不受遮罩影响。 */
+      mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+
       &::-webkit-scrollbar {
         display:none;
       }
@@ -243,6 +242,8 @@
         justify-content: center;
 
         height: var(--cell-height);
+
+        color: var(--mu-text-color-subtle);
 
         &:hover {
           color: var(--mu-primary-color);

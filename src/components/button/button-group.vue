@@ -7,26 +7,30 @@
 <script setup>
   import './button-group.scss'
 
-  import { provide } from 'vue'
+  import { provide, watchEffect } from 'vue'
+  import {
+    baseButtonProps,
+    buttonProps,
+    deprecatedColorProps,
+    resolveDeprecatedColor
+  } from './button'
+
+  defineOptions({ name: 'MusselButtonGroup' })
 
   const props = defineProps({
     disabled: Boolean,
-    primary: Boolean,
-    secondary: Boolean,
-    danger: Boolean,
+    ...deprecatedColorProps,
+    color: baseButtonProps.color,
     pill: Boolean,
-    size: {
-      type: String,
-      validator: v => ['normal', 'small', 'large'].includes(v)
-    },
-    color: {
-      type: String,
-      validator: v => ['normal', 'primary', 'secondary', 'danger'].includes(v)
-    },
+    size: buttonProps.size,
     buttonStyle: {
       type: String,
       validator: v => ['normal', 'outline'].includes(v)
     }
+  })
+
+  watchEffect(() => {
+    if (!props.color) resolveDeprecatedColor(props, 'ButtonGroup')
   })
 
   provide('buttonGroup', props)

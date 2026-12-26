@@ -95,7 +95,7 @@
 
   .mu-date-picker__head {
     place-items: center;
-    height: 32px;
+    height: var(--mu-date-head-height, 32px);
     font-weight: 600;
     color: var(--mu-text-color-soft);
   }

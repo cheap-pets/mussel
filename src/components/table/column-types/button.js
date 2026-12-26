@@ -1,5 +1,6 @@
 import { ensureFn } from '@/utils/type'
 import { MuButton } from '@/components/button'
+import { BUTTON_COLORS } from '@/components/button/button'
 import { resolveIconEntry } from './icon'
 
 // button 列：条目按钮列。column.buttons: Array | (record, value) => Array，按钮
@@ -11,9 +12,6 @@ import { resolveIconEntry } from './icon'
 // 直接产 MuButton 条目（恒 small；color 仅 validator 4 色内传递、超出色回退缺省
 // 避免 dev warn，canvas 维持 17 色域），点击 emit 'cell-item-click'，payload
 // { record, column, button } 与 canvas emitButtonItemClick 同键（DOM 无 recordIndex）
-
-// MuButton color prop validator 清单（components/button/button.js）
-const BUTTON_COLORS = ['normal', 'primary', 'secondary', 'danger']
 
 /** 色名归一：色名 | (record) => 色名 → 非空 string，否则 'primary'。
     单一事实源：button 列 dom 通道与 ex 侧 progress/button 绘制同源消费 */

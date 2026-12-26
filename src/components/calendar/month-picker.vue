@@ -1,30 +1,15 @@
 <template>
-  <div class="mu-month-picker gap-half">
-    <div class="mu-date-grid flex-1">
-      <div
-        class="mu-date-cell"
-        :disabled="prevDecadeDisabled || null"
-        @click="goPrevDecade">
-        <mu-icon icon="chevronLeft" />
-      </div>
-      <div
-        v-for="y in years" :key="y"
-        :present="y === current.year || null"
-        :selected="y === chosenYear || null"
-        :disabled="isYearOutOfRange(y, bounds) || null"
-        class="mu-date-cell"
-        @click="onYearClick(y)">
-        {{ y }}
-      </div>
-      <div
-        class="mu-date-cell"
-        :disabled="nextDecadeDisabled || null"
-        @click="goNextDecade">
-        <mu-icon icon="chevronRight" />
-      </div>
-    </div>
-    <div class="flex-divider flex-divider--pill" />
-    <div class="mu-date-grid flex-1">
+  <div class="mu-month-picker">
+    <decade-year-panel
+      :start-year="startYear"
+      :chosen-year="chosenYear"
+      :current-year="current.year"
+      :years="years"
+      :bounds="bounds"
+      @prev-decade="setStartYear(startYear - 10)"
+      @next-decade="setStartYear(startYear + 10)"
+      @year-click="onYearCellClick" />
+    <div class="mu-date-grid mu-month-picker__months">
       <div
         v-for="(label, m) in months" :key="m"
         :muted="!isActiveDecade || null"
@@ -46,10 +31,11 @@
   import { monthEquals, toDateObject } from '@/utils/date'
   import {
     normalizeBounds,
-    isYearOutOfRange,
     isMonthOutOfRange
   } from './date-bounds'
   import { useDecadePicker } from './use-decade-picker'
+
+  import DecadeYearPanel from './decade-year-panel.vue'
 
   defineOptions({ name: 'MusselMonthPicker' })
 
@@ -72,14 +58,6 @@
     onYearCellClick
   } = useDecadePicker(model, toDateObject, current.year)
 
-  const prevDecadeDisabled = computed(() =>
-    bounds.value.min != null && startYear.value <= bounds.value.min.year
-  )
-
-  const nextDecadeDisabled = computed(() =>
-    bounds.value.max != null && startYear.value + 10 > bounds.value.max.year
-  )
-
   const currentMonth = computed(() =>
     isActiveDecade.value && chosenYear.value === current.year && current.month
   )
@@ -87,24 +65,6 @@
   const selectedMonth = computed(() =>
     isActiveDecade.value && chosenYear.value === selected.value?.year && selected.value?.month
   )
-
-  function goPrevDecade () {
-    if (prevDecadeDisabled.value) return
-
-    setStartYear(startYear.value - 10)
-  }
-
-  function goNextDecade () {
-    if (nextDecadeDisabled.value) return
-
-    setStartYear(startYear.value + 10)
-  }
-
-  function onYearClick (year) {
-    if (isYearOutOfRange(year, bounds.value)) return
-
-    onYearCellClick(year)
-  }
 
   function onMonthCellClick (month) {
     if (!isActiveDecade.value) return
@@ -125,11 +85,24 @@
 
 <style>
   .mu-month-picker {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    column-gap: var(--mu-half-spacing);
 
-    & > .mu-date-grid {
-      grid-template-columns: repeat(6, 1fr);
+    &::before {
+      content: '';
+      grid-area: 1 / 2;
+      background-color: var(--mu-border-color-soft);
     }
+
+    & > .mu-decade-year-panel {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .mu-month-picker__months {
+    grid-area: 1 / 3;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(6, 1fr);
   }
 </style>

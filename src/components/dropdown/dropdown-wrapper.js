@@ -101,7 +101,7 @@ export function useDropdown (props, emit, options = {}) {
   function expand () {
     if (props.dropdownDisabled) return
 
-    dropdownPanel.value.show({
+    dropdownPanel.value?.show({
       anchor: anchor.value,
       width: props.dropdownWidth,
       height: props.dropdownHeight,
@@ -110,7 +110,7 @@ export function useDropdown (props, emit, options = {}) {
   }
 
   function collapse () {
-    dropdownPanel.value.hide()
+    dropdownPanel.value?.hide()
   }
 
   function toggle () {
@@ -134,7 +134,7 @@ export function useDropdown (props, emit, options = {}) {
   }
 
   function onTriggerMouseLeave () {
-    dropdownPanel.value.delayHide()
+    dropdownPanel.value?.delayHide()
   }
 
   function emitAction (action) {

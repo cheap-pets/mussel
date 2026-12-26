@@ -28,17 +28,50 @@
     background-color: var(--mu-gray-translucent);
   }
 
-  &[selected] {
-    color: var(--mu-primary-color);
-    background-color: var(--mu-primary-translucent);
-  }
-
   &[present] {
     color: var(--mu-secondary-color);
+  }
+
+  &[selected] {
+    font-weight: 600;
+    color: var(--mu-primary-color);
+    background-color: var(--mu-primary-translucent);
   }
 
   &[disabled] {
     pointer-events: none;
     color: var(--mu-text-color-muted);
+  }
+}
+
+/* 日期 / 时间下拉面板共享的紧凑尺寸：下拉内星期表头 28px、顶栏小字号。
+   内联 MuCalendar 不带这两个类，保持默认 32px 表头。 */
+.mu-date-dropdown,
+.mu-datetime-dropdown {
+  --mu-date-head-height: 28px;
+
+  & > .mu-toolbar {
+    font-size: var(--mu-font-size-small);
+
+    & > .mu-button:not(.mu-tool-button, .mu-icon-button) {
+      --btn-padding-x: 6px;
+    }
+  }
+}
+
+.mu-date-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mu-half-spacing);
+
+  width: 268px;
+  height: 236px;
+
+  & > .mu-bar {
+    border-radius: var(--mu-radius-control);
+  }
+
+  & > div:not(.mu-toolbar) {
+    flex: 1 1 0;
   }
 }

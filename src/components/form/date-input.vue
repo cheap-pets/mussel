@@ -1,15 +1,15 @@
 <template>
   <combo-wrapper
     ref="wrapper"
+    v-bind="omitEditable($attrs)"
     v-model="comboValue"
     class="mu-date-input"
     dropdown-icon="calendar"
     :dropdown-class="['mu-date-dropdown', dropdownClass]"
-    @dropdown:show="view = type"
-    @blur="syncInput"
-    @enter="syncInput">
+    :editable="false"
+    @dropdown:show="view = type">
     <template #dropdown>
-      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text">
+      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text" tool-size="small">
         <div v-if="!isGridViewType" class="px-1x">
           {{ caption }}
         </div>
@@ -17,13 +17,9 @@
           {{ caption }}
           <mu-icon icon="dropdownExpand" :expanded="!isGridView || null" />
         </mu-button>
-        <mu-button
-          class="ml-auto"
-          :caption="presentCaption"
-          :disabled="presentDisabled"
-          @click="goPresent" />
         <template v-if="isGridView">
           <mu-icon-button
+            class="ml-auto"
             icon="chevronUp"
             :disabled="prevMonthDisabled"
             @click="goPrevMonth" />
@@ -32,6 +28,11 @@
             :disabled="nextMonthDisabled"
             @click="goNextMonth" />
         </template>
+        <mu-button
+          :class="!isGridView && 'ml-auto'"
+          :caption="presentCaption"
+          :disabled="presentDisabled"
+          @click="goPresent" />
       </mu-toolbar>
       <year-picker
         v-if="view === 'year'"
@@ -80,6 +81,7 @@
   import { ref, shallowRef, computed } from 'vue'
 
   import { t as $t } from '@/langs'
+  import { omitEditable } from './input'
   import { useFieldModel } from '../form/validation'
   import { DEFAULT_FORMAT, dateProps } from '../calendar/constants'
   import { isValueOutOfRange } from '../calendar/date-bounds'
@@ -103,7 +105,7 @@
   import WeekPicker from '../calendar/week-picker.vue'
   import DatePicker from '../calendar/date-picker.vue'
 
-  defineOptions({ name: 'MusselDateInput' })
+  defineOptions({ name: 'MusselDateInput', inheritAttrs: false })
 
   const props = defineProps({
     ...dateProps,
@@ -164,7 +166,7 @@
       : props.type === 'week'
         ? formatWeek(model.value)
         : toDateString(model.value, displayFormat.value),
-    set: v => updateModelValue(v)
+    set: v => { if (v == null) updateModelValue(null) }
   })
 
   const startYear = computed(() => {
@@ -222,10 +224,6 @@
     )
   }
 
-  function syncInput () {
-    wrapper.value?.syncInput()
-  }
-
   function goPresent () {
     if (presentDisabled.value) return
 
@@ -279,23 +277,3 @@
     wrapper.value.collapse()
   }
 </script>
-
-<style>
-  .mu-date-dropdown {
-    display: flex;
-    flex-direction: column;
-    gap: var(--mu-half-spacing);
-
-    min-width: 300px;
-    max-width: 400px;
-    height: 250px;
-
-    & > .mu-bar {
-      border-radius: var(--mu-radius-control);
-    }
-
-    & > div:not(.mu-toolbar) {
-      flex: 1 1 0;
-    }
-  }
-</style>

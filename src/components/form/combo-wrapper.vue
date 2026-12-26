@@ -9,7 +9,7 @@
       {{ pre.content }}
     </component>
     <slot v-bind="inputAttrs">
-      <input ref="inputRef" v-model="model" v-bind="inputAttrs" v-on="comboInputEvents">
+      <input v-model="model" v-bind="inputAttrs" v-on="comboInputEvents">
     </slot>
     <mu-icon v-if="clearButtonVisible" v-bind="clearButtonAttrs" @click.stop="clear" />
     <mu-icon v-if="dropdownIconAttrs && expandable" tag="a" v-bind="dropdownIconAttrs" />
@@ -38,7 +38,7 @@
 </template>
 
 <script setup>
-  import { shallowRef, computed } from 'vue'
+  import { computed } from 'vue'
   import { inputProps, inputEmits, useInput } from './input'
   import { dropdownProps, dropdownEvents, useDropdown } from '../dropdown/dropdown-wrapper'
 
@@ -111,16 +111,9 @@
     if (!props.disabled && !props.readonly) toggleDropdown()
   }
 
-  const inputRef = shallowRef()
-
-  function syncInput () {
-    if (inputRef.value) inputRef.value.value = model.value ?? ''
-  }
-
   defineExpose({
     dropdownVisible,
     expand,
-    collapse,
-    syncInput
+    collapse
   })
 </script>
