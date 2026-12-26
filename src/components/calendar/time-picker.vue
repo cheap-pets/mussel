@@ -257,6 +257,7 @@
         &[disabled] {
           pointer-events: none;
           scroll-snap-align: none;
+          color: var(--mu-text-color-muted);
         }
       }
     }

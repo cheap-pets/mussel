@@ -18,7 +18,7 @@
   
       width: 100%;
   
-      color: var(--mu-text-color-muted);
+      color: var(--mu-text-color-soft);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -66,7 +66,7 @@
   & > .mu-icon {
     cursor: pointer;
     font-size: 12px;
-    color: var(--mu-text-color-muted);
+    color: var(--mu-text-color-soft);
 
     &:hover {
       color: var(--mu-text-color-normal);

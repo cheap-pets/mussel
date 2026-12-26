@@ -1944,18 +1944,27 @@ export const checks = [
     }
   },
   {
-    name: 'check disabled 底衬：bgStrong 优先，缺失回退 hoverBg（03-review-3 问题 1 回退链统一）',
+    name: 'check disabled 底衬：bgDisabled 优先，缺失回退 bgStrong / hoverBg',
     fn: () => {
       const col = prepareColumn({ field: 'c', type: 'check', disabled: true })
 
-      assertEqual(drawRecorded(col, { c: true }).calls.fill[0].fillStyle, THEME.bgStrong, '底衬取 bgStrong')
+      assertEqual(drawRecorded(col, { c: true }).calls.fill[0].fillStyle, THEME.bgDisabled, '底衬取 bgDisabled')
       assertEqual(
-        drawRecorded(col, { c: true }, { theme: { ...THEME, bgStrong: undefined } }).calls.fill[0].fillStyle,
+        drawRecorded(col, { c: true }, { theme: { ...THEME, bgDisabled: undefined } }).calls.fill[0].fillStyle,
+        THEME.bgStrong,
+        '无 bgDisabled 回退 bgStrong'
+      )
+      assertEqual(
+        drawRecorded(
+          col,
+          { c: true },
+          { theme: { ...THEME, bgDisabled: undefined, bgStrong: undefined } }
+        ).calls.fill[0].fillStyle,
         THEME.hoverBg,
-        '无 bgStrong 回退 hoverBg'
+        '无 bgDisabled/bgStrong 回退 hoverBg'
       )
 
-      return `底衬 = ${THEME.bgStrong}；回退 = ${THEME.hoverBg}`
+      return `底衬 = ${THEME.bgDisabled}；回退 = ${THEME.bgStrong} / ${THEME.hoverBg}`
     }
   },
   {

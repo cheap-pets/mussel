@@ -331,7 +331,7 @@
       white-space: nowrap;
 
       &[muted] {
-        color: var(--mu-text-color-muted);
+        color: var(--mu-text-color-soft);
       }
     }
 

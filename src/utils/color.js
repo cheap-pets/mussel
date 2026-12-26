@@ -290,14 +290,65 @@ export function generateAccentColor (primaryColor) {
   })
 }
 
+function srgbToLinear (c) {
+  c /= RGB_MAX
+
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+}
+
+function linearToSrgb (c) {
+  const v = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
+
+  return Math.round(Math.max(0, Math.min(1, v)) * RGB_MAX)
+}
+
+function rgbToOklch ({ r, g, b }) {
+  const lr = srgbToLinear(r)
+  const lg = srgbToLinear(g)
+  const lb = srgbToLinear(b)
+
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb)
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb)
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb)
+
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+  const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+  const bk = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+
+  return {
+    L,
+    C: Math.hypot(a, bk),
+    H: (Math.atan2(bk, a) * 180 / Math.PI + HUE_MAX) % HUE_MAX
+  }
+}
+
+function oklchToRgb ({ L, C, H }) {
+  const rad = H * Math.PI / 180
+  const a = C * Math.cos(rad)
+  const b = C * Math.sin(rad)
+
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+
+  return {
+    r: linearToSrgb(+4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    g: linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    b: linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+  }
+}
+
 /**
- * 生成中性色板（灰度色板）
- * @param {string} baseColor - 基础颜色（hex 格式），其色相和饱和度会影响生成灰色的色温
+ * 基于 OKLCH 感知均匀空间生成中性色板（灰度色板）
+ * @param {string} baseColor - 基础颜色，其色相与色度用于给灰色注入克制的色温
  * @param {Object} [options={}] - 配置选项
  * @param {number} [options.count=10] - 色板级数
- * @param {number} [options.densityFactor=1.8] - 密度因子，控制分布：<1 深色密集，=1 线性，>1 浅色密集
- * @param {number} [options.saturationRatio=0.3] - 饱和度比例，控制灰色色温强度（0-1）
- * @param {number} [options.hueShift=0] - 色相偏移（度数），正值为逆时针旋转
+ * @param {number} [options.minL=0.16] - 最暗端 OKLCH 明度
+ * @param {number} [options.maxL=0.975] - 最亮端 OKLCH 明度
+ * @param {number} [options.densityFactor=1] - 分布指数：<1 深色密集，=1 均匀，>1 浅色密集
+ * @param {number} [options.chromaRatio=0.08] - 色度继承比例
+ * @param {number} [options.maxChroma=0.012] - 峰值色度上限，防止高饱和主色污染灰阶
+ * @param {number} [options.hueShift=0] - 色相偏移（度数）
  * @returns {string[]|undefined} 颜色数组（hex 格式）
  */
 export function generateNeutralPalette (baseColor, options = {}) {
@@ -307,27 +358,27 @@ export function generateNeutralPalette (baseColor, options = {}) {
 
   const {
     count = 10,
-    densityFactor = 1.8,
-    saturationRatio = 0.3,
+    minL = 0.16,
+    maxL = 0.975,
+    densityFactor = 1,
+    chromaRatio = 0.08,
+    maxChroma = 0.012,
     hueShift = 0
   } = options
 
-  const minV = 3.5 // 最小亮度值
-  const maxV = 100 - minV // 最大亮度值
-  const hsv = rgb2hsv(rgb)
+  const base = rgbToOklch(rgb)
+  const peakChroma = base.C < 0.005 ? 0 : Math.min(base.C * chromaRatio, maxChroma)
+  const hue = (base.H + hueShift + HUE_MAX) % HUE_MAX
   const palette = []
 
   for (let i = 0; i < count; i++) {
-    const normalizedIndex = i / (count - 1)
-    const adjusted = Math.pow(normalizedIndex, densityFactor)
+    const t = count === 1 ? 0 : i / (count - 1)
+    const L = maxL - (maxL - minL) * Math.pow(t, densityFactor)
 
-    palette.push(
-      hsv2hex({
-        h: hsv.h + hueShift,
-        s: hsv.s * saturationRatio * normalizedIndex,
-        v: minV + (maxV - minV) * (1 - adjusted)
-      })
-    )
+    // 两端收口、中段饱满，避免极浅/极深灰带出明显杂色
+    const C = peakChroma * (Math.sin(Math.PI * t) * 0.8 + 0.2)
+
+    palette.push(rgb2hex(oklchToRgb({ L, C, H: hue })))
   }
 
   return palette

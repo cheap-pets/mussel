@@ -391,19 +391,19 @@ function drawCheck (ctx, item, x, centerY, theme) {
   const y = centerY - CHECK_SIZE / 2
 
   if (disabled) {
-    // 置灰底衬：--mu-bg-strong（缺该变量时回退 hoverBg 现状等效色）
+    // 置灰底衬：--mu-bg-disabled（与 DOM .mu-table__cell-check[disabled] 一致）
     ctx.beginPath()
     ctx.roundRect(x + 0.5, y + 0.5, CHECK_SIZE - 1, CHECK_SIZE - 1, CHECK_RADIUS)
-    ctx.fillStyle = theme?.bgStrong || theme?.hoverBg
+    ctx.fillStyle = theme?.bgDisabled || theme?.bgStrong || theme?.hoverBg
     ctx.fill()
   }
 
   ctx.beginPath()
   ctx.roundRect(x + 0.5, y + 0.5, CHECK_SIZE - 1, CHECK_SIZE - 1, CHECK_RADIUS)
 
-  // DOM 规格：checked 边框 --mu-border-color-strong，否则 --mu-border-color-normal
+  // DOM 规格：disabled 边框 --mu-border-color-soft，checked 边框 --mu-border-color-strong，否则 --mu-border-color-normal
   ctx.strokeStyle = disabled
-    ? theme?.borderColor
+    ? theme?.borderColorSoft
     : (checked ? theme?.borderColorStrong : theme?.borderColor)
   ctx.lineWidth = 1
   ctx.stroke()
@@ -416,7 +416,7 @@ function drawCheck (ctx, item, x, centerY, theme) {
     const anchor = centeredGlyphAnchor(ctx, '✓', centerY)
 
     ctx.textBaseline = anchor.baseline
-    ctx.fillStyle = disabled ? theme?.gray : theme?.textColor
+    ctx.fillStyle = disabled ? theme?.textColorMuted : theme?.textColor
     ctx.fillText('✓', x + CHECK_SIZE / 2, anchor.y)
   }
 

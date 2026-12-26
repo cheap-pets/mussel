@@ -37,7 +37,7 @@
 .mu-check[disabled],
 .mu-radio[disabled] {
   pointer-events: none;
-  color: var(--mu-text-color-soft);
+  color: var(--mu-text-color-muted);
 
   & > input {
     opacity: .67;

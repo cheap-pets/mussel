@@ -16,7 +16,7 @@
   text-align: center;
 
   &:hover {
-    color: var(--mu-text-color-muted);
+    color: var(--mu-text-color-soft);
   }
 
   &[data-checked] {
@@ -26,8 +26,9 @@
 
   &[disabled] {
     pointer-events: none;
-    border-color: var(--mu-border-color-normal);
-    background-color: var(--mu-bg-strong);
+    border-color: var(--mu-border-color-soft);
+    color: var(--mu-text-color-muted);
+    background-color: var(--mu-bg-disabled);
   }
 }
 

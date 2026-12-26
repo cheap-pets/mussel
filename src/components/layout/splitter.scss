@@ -48,7 +48,7 @@
 
     position: absolute;
 
-    background: var(--mu-border-color-soft);
+    background: var(--mu-border-color-normal);
 
     mask: linear-gradient(#000 0 0), var(--collapse-handle-arrow) center / var(--collapse-arrow-mask-size) no-repeat;
     mask-composite: exclude;

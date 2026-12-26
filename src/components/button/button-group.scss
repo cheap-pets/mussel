@@ -16,6 +16,16 @@
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
     }
+
+    &[active] {
+      z-index: var(--mu-z-index-above);
+    }
+
+    &:hover,
+    &:active,
+    &:focus {
+      z-index: calc(var(--mu-z-index-above) + 1);
+    }
   }
 
   & > .mu-button--primary:not(.mu-button--outline),

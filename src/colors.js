@@ -47,7 +47,7 @@ function complementColors (incoming) {
   const baseGray = neutral || gray || primary
 
   if (baseGray) {
-    const options = { count: 20, densityFactor: 1.2, saturationRatio: 0.2, hueShift: 0 }
+    const options = { count: 20, densityFactor: 1, chromaRatio: 0.08, maxChroma: 0.012, hueShift: 0 }
     const palette = generateNeutralPalette(baseGray, options)
 
     addColors('gray', palette[10], palette)
@@ -80,8 +80,12 @@ function setupColors (customColors = {}, rootElement) {
       rootElement.style.setProperty(
         '--mu-' + kebabCase(
           key.replace(
-            /^(neutral|primary|secondary|success|warning|danger)(\d*)$/,
-            (match, name, num) => (name === 'neutral' ? 'gray' : `${name}-color`) + (num ? `-${num}` : '')
+            /^(neutral|gray|primary|secondary|success|warning|danger)(\d*)$/,
+            (match, name, num) => {
+              const base = (name === 'neutral' || name === 'gray') ? 'gray' : `${name}-color`
+
+              return num ? `${base}-${num}` : base
+            }
           )
         ),
         value

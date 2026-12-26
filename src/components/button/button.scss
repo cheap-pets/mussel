@@ -34,43 +34,32 @@
   background: var(--btn-bg);
   outline: none;
 
-  &.mu-icon,
-  & > .mu-icon {
-    font-size: 16px;
-  }
+  &:not([disabled]) {
+    &:hover {
+      --intent-color: var(--mu-border-color-strong);
+      --btn-color: var(--mu-text-color-normal);
+      --btn-bg: var(--btn-hover-bg);
+    }
 
-  &:hover {
-    --intent-color: var(--mu-border-color-strong);
-    --btn-color: var(--mu-text-color-normal);
-    --btn-bg: var(--btn-hover-bg);
+    &[active] {
+      --intent-color: var(--mu-primary-color-6);
+      --btn-color: var(--intent-color);
+      --btn-bg: var(--btn-active-bg);
+    }
 
-    z-index: calc(var(--mu-z-index-above) + 1);
-  }
+    &:active {
+      --intent-color: var(--mu-primary-color-4);
+      --btn-color: var(--intent-color);
+      --btn-bg: var(--btn-hover-bg);
+    }
 
-  &[active] {
-    --intent-color: var(--mu-primary-color-6);
-    --btn-color: var(--intent-color);
-    --btn-bg: var(--btn-active-bg);
+    &[active]:hover {
+      --btn-bg: var(--btn-active-bg);
+    }
 
-    z-index: var(--mu-z-index-above);
-  }
-
-  &:active {
-    --intent-color: var(--mu-primary-color-4);
-    --btn-color: var(--intent-color);
-    --btn-bg: var(--btn-hover-bg);
-
-    z-index: calc(var(--mu-z-index-above) + 1);
-  }
-
-  &[active]:hover {
-    --btn-bg: var(--btn-active-bg);
-
-    z-index: calc(var(--mu-z-index-above) + 1);
-  }
-
-  &:focus {
-    box-shadow: var(--mu-shadow-focus) rgb(from var(--intent-color) r g b / 0.15);
+    &:not(.mu-button--text, .mu-button--link):focus {
+      box-shadow: var(--mu-shadow-focus) rgb(from var(--intent-color) r g b / 0.15);
+    }
   }
 }
 
@@ -82,90 +71,72 @@
   --size: var(--mu-control-height-small);
   --btn-padding-x: 7px;
 
-  font-size: 12px;
-
-  &.mu-icon,
-  & > .mu-icon {
-    font-size: 14px;
-  }
+  font-size: var(--mu-font-size-small);
 }
 
 .mu-button--large {
   --size: var(--mu-control-height-large);
   --btn-padding-x: 23px;
 
-  font-size: 16px;
-
-  &.mu-icon,
-  & > .mu-icon {
-    font-size: 18px;
-  }
+  font-size: var(--mu-font-size-large);
 }
 
 @each $v in ('primary', 'secondary', 'danger') {
   .mu-button--#{$v} {
     --intent-color: var(--mu-#{$v}-color);
-    --btn-color: #fff;
-    --btn-bg: var(--intent-color);
-    --btn-hover-bg: var(--intent-color);
-    --btn-active-bg: var(--intent-color);
 
-    &[active] {
-      --intent-color: var(--mu-#{$v}-color-6);
-      --btn-color: #fff;
-    }
-
-    &:hover,
-    &:active {
-      --intent-color: var(--mu-#{$v}-color-4);
-      --btn-color: #fff;
-    }
-
-    &.mu-button--outline,
-    &.mu-button--text {
-      --btn-color: var(--intent-color);
-      --btn-hover-bg: rgb(from var(--intent-color) r g b / var(--mu-translucent-alpha));
-      --btn-active-bg: rgb(from var(--intent-color) r g b / var(--mu-translucent-alpha));
-
-      &[active],
-      &:hover,
-      &:active {
-        --btn-color: var(--intent-color);
+    &:not([disabled]) {
+      &[active] {
+        --intent-color: var(--mu-#{$v}-color-6);
       }
-    }
 
-    &.mu-button--link {
-      --btn-color: var(--intent-color);
-
-      &[active],
       &:hover,
       &:active {
-        --btn-color: var(--intent-color);
+        --intent-color: var(--mu-#{$v}-color-4);
       }
     }
   }
 }
 
-.mu-button--outline {
+.mu-button--outline,
+.mu-button--text,
+.mu-button--link {
   --btn-bg: transparent;
 }
 
-.mu-button--text {
+.mu-button--text,
+.mu-button--link {
   --btn-border: transparent;
-  --btn-bg: transparent;
-
-  box-shadow: none;
 }
 
 .mu-button--link {
   --btn-padding-x: 0;
-  --btn-border: transparent;
-  --btn-bg: transparent;
   --btn-hover-bg: transparent;
   --btn-active-bg: transparent;
 
+  min-width: 0;
   height: unset;
-  box-shadow: none;
+
+  &:not([disabled]):hover {
+    --btn-color: var(--mu-primary-color);
+  }
+}
+
+:is(.mu-button--primary, .mu-button--secondary, .mu-button--danger):not([disabled]) {
+  &:not(.mu-button--outline, .mu-button--text, .mu-button--link) {
+    --btn-color: #fff;
+    --btn-bg: var(--intent-color);
+    --btn-hover-bg: var(--intent-color);
+    --btn-active-bg: var(--intent-color);
+  }
+
+  &:is(.mu-button--outline, .mu-button--text, .mu-button--link) {
+    --btn-color: var(--intent-color);
+  }
+
+  &:is(.mu-button--outline, .mu-button--text) {
+    --btn-hover-bg: var(--btn-active-bg);
+  }
 }
 
 .mu-button[disabled] {
