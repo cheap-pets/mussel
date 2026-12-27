@@ -50,7 +50,15 @@
 .mu-datetime-dropdown {
   --mu-date-picker_head-height: 28px;
 
-  & > .mu-toolbar {
+  & > .mu-date-dropdown__header {
+    cursor: default;
+
+    position: relative;
+
+    display: flex;
+    gap: var(--mu-base-spacing);
+    align-items: center;
+
     font-size: var(--mu-font-size-small);
 
     & > .mu-button:not(.mu-tool-button, .mu-icon-button, .mu-button--link) {
@@ -71,7 +79,7 @@
     border-radius: var(--mu-radius-control);
   }
 
-  & > div:not(.mu-toolbar) {
+  & > div:not(.mu-date-dropdown__header) {
     flex: 1 1 0;
   }
 }

@@ -9,11 +9,16 @@
     :editable="false"
     @dropdown:show="view = type">
     <template #dropdown>
-      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text" tool-size="small">
+      <div class="mu-date-dropdown__header p-half radius-control bg-strong">
         <div v-if="!isGridViewType" class="px-1x">
           {{ caption }}
         </div>
-        <mu-button v-else :active="!isGridView" @click="toggleMonthView">
+        <mu-button
+          v-else
+          size="small"
+          button-style="text"
+          :active="!isGridView"
+          @click="toggleMonthView">
           {{ caption }}
           <mu-icon icon="dropdownExpand" :expanded="!isGridView || null" />
         </mu-button>
@@ -21,19 +26,25 @@
           <mu-icon-button
             class="ml-auto"
             icon="chevronUp"
+            size="small"
+            button-style="text"
             :disabled="prevMonthDisabled"
             @click="goPrevMonth" />
           <mu-icon-button
             icon="chevronDown"
+            size="small"
+            button-style="text"
             :disabled="nextMonthDisabled"
             @click="goNextMonth" />
         </template>
         <mu-button
           :class="!isGridView && 'ml-auto'"
           :caption="presentCaption"
+          size="small"
+          button-style="text"
           :disabled="presentDisabled"
           @click="goPresent" />
-      </mu-toolbar>
+      </div>
       <year-picker
         v-if="view === 'year'"
         ref="yearPanel"

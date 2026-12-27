@@ -9,24 +9,30 @@
     :editable="false"
     @dropdown:show="syncCursor">
     <template #dropdown>
-      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text" tool-size="small">
+      <div class="mu-date-dropdown__header p-half radius-control bg-strong">
         <div class="px-1x">
           {{ caption }}
         </div>
         <mu-icon-button
           class="ml-auto"
           icon="chevronUp"
+          size="small"
+          button-style="text"
           :disabled="prevMonthDisabled"
           @click="goPrevMonth" />
         <mu-icon-button
           icon="chevronDown"
+          size="small"
+          button-style="text"
           :disabled="nextMonthDisabled"
           @click="goNextMonth" />
         <mu-button
           :caption="$t('Datetime.TODAY')"
+          size="small"
+          button-style="text"
           :disabled="todayDisabled"
           @click="goToday" />
-      </mu-toolbar>
+      </div>
       <date-range-picker
         ref="panel"
         v-model="rangeProxy"

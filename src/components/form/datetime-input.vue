@@ -10,8 +10,12 @@
     :editable="false"
     @dropdown:show="onDropdownShow">
     <template #dropdown>
-      <mu-toolbar class="p-half radius-control bg-strong" default-button-style="text" tool-size="small">
-        <mu-button :active="isMonthView" @click="toggleMonthView">
+      <div class="mu-date-dropdown__header p-half radius-control bg-strong">
+        <mu-button
+          size="small"
+          button-style="text"
+          :active="isMonthView"
+          @click="toggleMonthView">
           {{ caption }}
           <mu-icon icon="dropdownExpand" :expanded="isMonthView || null" />
         </mu-button>
@@ -19,19 +23,25 @@
           <mu-icon-button
             class="ml-auto"
             icon="chevronUp"
+            size="small"
+            button-style="text"
             :disabled="prevMonthDisabled"
             @click="goPrevMonth" />
           <mu-icon-button
             icon="chevronDown"
+            size="small"
+            button-style="text"
             :disabled="nextMonthDisabled"
             @click="goNextMonth" />
         </template>
         <mu-button
           :class="isMonthView && 'ml-auto'"
           :caption="$t('Datetime.TODAY')"
+          size="small"
+          button-style="text"
           :disabled="todayDisabled"
           @click="goToday" />
-      </mu-toolbar>
+      </div>
       <month-picker
         v-if="isMonthView"
         ref="monthPanel"
@@ -274,7 +284,7 @@
 
     width: max-content;
 
-    & > .mu-toolbar {
+    & > .mu-date-dropdown__header {
       grid-area: 1 / 1;
     }
 

@@ -110,7 +110,7 @@ export default defineConfig(({ mode }) => {
         }
       },
       minify: !isDev,
-      sourcemap: true,
+      sourcemap: isDev,
       cssMinify: !isDev,
       cssCodeSplit: false
     }
