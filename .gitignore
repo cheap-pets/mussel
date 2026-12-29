@@ -18,6 +18,7 @@ dist/
 .zcode/
 .claude/
 .zcodeignore
+.jobs/
 
 # VitePress
 node_modules/.vitepress/

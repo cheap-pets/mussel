@@ -24,7 +24,7 @@
 ## 验证与重构方法
 
 - [table-ex 前台性能验证：原型劫持计数 + props 直替 + lastRelayout](./project/table-ex-performance-profiling.md) `convention`：劫持 measureText/setTransform 计数 + props 直替注入 + `lastRelayout` 归因；精算跳过用视口外计数列。
-- [table-ex demo 页交互验证](./project/table-ex-demo-interaction-verify.md) `convention` `code@worktree(2026-10-28)`：单元格点击向 sticky 派发带 clientX 的 pointer/click，坐标经 getLayoutInfo 前缀和；浮层断言等 80ms+；事件日志 unshift 最新在前；条目命中区=pill 绘制区非整格，多 pill 探针勿取联合包围盒中点（8px 间隙）。
+- [table-ex demo 页交互验证](./project/table-ex-demo-interaction-verify.md) `convention` `code@worktree(2026-12-12)`：单元格点击向 sticky 派发带 clientX 的 pointer/click，坐标优先 exposed.getCellRect(row,col)（位置参数，left/top 即页面坐标，width 防错列）；浮层断言等 80ms+；事件日志 unshift 最新在前；条目命中区=pill 绘制区非整格，多 pill 探针勿取联合包围盒中点（8px 间隙）。
 - [table-ex 自检断言随绘制/结构变更漂移](./project/canvas-pixel-assert-anchor-drift.md) `pitfall` `code@worktree(2026-10-28)`：自检恒败伪装组件缺陷——锚点/绘制特征/断言同批改写、grep 旧值全扫 self-checks；ex/ 文件移动须同步 self-checks import。
 - [overlay DOM 阴影 canvas getImageData 不可见](./project/dom-shadow-canvas-imagedata-invisible.md) `pitfall`：getImageData 读不到滚动阴影——overlay 阴影是 DOM box-shadow；断言 DOM 或截图合成像素。
 - [table-ex 重构行为冻结：探针基线逐字比对](./project/table-ex-refactor-frozen-probe.md) `convention` `code@worktree(2026-10-30)`：重构前采集行为快照（警告原文序列/构建序）为冻结基线，重构后逐字比对 + 自检双安全网；探针交付前删除。
