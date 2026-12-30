@@ -9,7 +9,9 @@ import {
   FONT_SIZE_FALLBACK,
   FONT_FAMILY_FALLBACK
 } from '../shared/constants.js'
-import { viewportColX, contentRightXOf, withClip, sortDirectionOf } from './paint-utils'
+import { isCheckHeaderColumn, sortDirectionOf } from '../../utils'
+import { viewportColX, contentRightXOf, withClip } from './paint-utils'
+import { hasBlankTail } from '../shared/viewport-geometry'
 import { centeredTextAnchor, centeredGlyphAnchor } from '../cell-paint/cell-text'
 
 // 排序图标复刻 DOM 版：th 内 absolute right: cell-padding、font-size 18px，
@@ -107,11 +109,6 @@ function drawSortIcon (ctx, state, col, ix, iy) {
   drawTriangle([[18, 14], [12, 20], [6, 14]], direction === 'down')
 }
 
-/** check 表头 ✓ 判定（table.vue 同款：type=check + field + headerCheckbox + 受控态） */
-function isHeaderCheckColumn (state, raw) {
-  return !!(raw.type === 'check' && raw.field && raw.headerCheckbox && state.headerChecked)
-}
-
 function headerCaptionText (caption) {
   return caption != null ? String(caption) : ''
 }
@@ -156,7 +153,7 @@ function drawHeaderCell (ctx, state, col, x, width) {
   const sortable = !!col.sortable
   const align = col._align || 'left'
   const reserve = sortable ? SORT_ICON_RESERVE : 0
-  const hasHeaderCheck = isHeaderCheckColumn(state, raw)
+  const hasHeaderCheck = isCheckHeaderColumn(raw, state.headerChecked)
 
   const font = headerFontOf(theme)
   let textX = x + padding
@@ -200,6 +197,26 @@ function paintHeaderColLine (ctx, theme, layout, c, strong) {
   ctx.fillRect(viewportColX(layout, c) + (layout.colWidths[c] || 0) - 1, 0, 1, layout.headHeight - 1)
 }
 
+/** 表头分区遍历：固定列无裁剪，滚动列在固定区右缘 clip 内绘制（防残影） */
+function forEachHeaderPartition (ctx, layout, draw) {
+  const cols = headerColIndexes(layout)
+  const scrollStart = cols.findIndex(c => c >= layout.fixedCount)
+
+  if (scrollStart < 0 || !layout.fixedCount) {
+    draw(cols)
+
+    return
+  }
+
+  draw(cols.slice(0, scrollStart))
+
+  const rect = [layout.fixedWidth, 0, layout.stickyWidth - layout.fixedWidth, layout.headHeight]
+
+  withClip(ctx, rect, () => {
+    draw(cols.slice(scrollStart))
+  })
+}
+
 /** 表头列分隔线整批：可视列从左到右，遇末列终止；滚动列部分在固定区右缘 clip
     内——部分滚入固定区下方的首可见列分隔线不绘入固定表头区 */
 function paintHeaderColLines (ctx, state, layout, theme) {
@@ -208,28 +225,15 @@ function paintHeaderColLines (ctx, state, layout, theme) {
 
   if (!showsHeaderColLine(mode, strongBoundary)) return
 
-  const cols = headerColIndexes(layout)
-  const scrollStart = cols.findIndex(c => c >= layout.fixedCount)
-
-  if (scrollStart < 0 || !layout.fixedCount) {
+  forEachHeaderPartition(ctx, layout, cols => {
     paintHeaderColLineRange(ctx, state, theme, layout, cols, mode, strongBoundary)
-
-    return
-  }
-
-  paintHeaderColLineRange(ctx, state, theme, layout, cols.slice(0, scrollStart), mode, strongBoundary)
-
-  const rect = [layout.fixedWidth, 0, layout.stickyWidth - layout.fixedWidth, layout.headHeight]
-
-  withClip(ctx, rect, () => {
-    paintHeaderColLineRange(ctx, state, theme, layout, cols.slice(scrollStart), mode, strongBoundary)
   })
 }
 
 /** 表头列分隔线区间绘制；末列无线同 .last-col，空白区时末列右缘补画 1px */
 function paintHeaderColLineRange (ctx, state, theme, layout, cols, mode, strongBoundary) {
   const n = layout.colWidths.length
-  const blankTail = layout.stickyWidth > (layout.contentWidth || 0)
+  const blankTail = hasBlankTail(layout)
 
   for (const c of cols) {
     if (c >= n - 1 && !blankTail) break
@@ -240,33 +244,12 @@ function paintHeaderColLineRange (ctx, state, theme, layout, cols, mode, strongB
   }
 }
 
-/** 表头单元格内容绘制（文字/check/排序图标）。滚动列部分在固定区右缘 clip 内
-    绘制——不裁剪会绘入固定表头区形成残影（表头之后仅覆盖层，无从盖回，须自裁剪） */
+/** 表头单元格内容绘制（文字/check/排序图标） */
 function paintHeaderCells (ctx, state) {
   const { layout } = state
-  const cols = headerColIndexes(layout)
-  const scrollStart = cols.findIndex(c => c >= layout.fixedCount)
 
-  if (scrollStart < 0 || !layout.fixedCount) {
+  forEachHeaderPartition(ctx, layout, cols => {
     for (const c of cols) {
-      const col = state.columns?.[c]
-
-      if (col) drawHeaderCell(ctx, state, col, viewportColX(layout, c), layout.colWidths[c] || 0)
-    }
-
-    return
-  }
-
-  for (const c of cols.slice(0, scrollStart)) {
-    const col = state.columns?.[c]
-
-    if (col) drawHeaderCell(ctx, state, col, viewportColX(layout, c), layout.colWidths[c] || 0)
-  }
-
-  const rect = [layout.fixedWidth, 0, layout.stickyWidth - layout.fixedWidth, layout.headHeight]
-
-  withClip(ctx, rect, () => {
-    for (const c of cols.slice(scrollStart)) {
       const col = state.columns?.[c]
 
       if (col) drawHeaderCell(ctx, state, col, viewportColX(layout, c), layout.colWidths[c] || 0)

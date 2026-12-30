@@ -21,7 +21,7 @@ import './style.scss'
 // 消费）；类型级 width/align 为列未配置时的缺省回退；无 compile 的类型走直通
 // render（type.render 或类型对象自身即 render 函数，如 rec_no/img）
 
-const ColumnTypes = {
+export const ColumnTypes = {
   text: TextColumn,
   enum: EnumColumn,
   rec_no: RecordNumberColumn,

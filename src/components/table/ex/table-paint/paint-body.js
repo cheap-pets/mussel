@@ -1,15 +1,18 @@
 /** 分区 1 单元格区域 + 分区 3 固定列 + itemHits 窗口裁剪 */
 import { drawCell } from '../cell-paint/cell-painters.js'
+import { hasBlankTail } from '../shared/viewport-geometry'
 import {
+  baseRowBackground,
   rowBackground,
   contentRightXOf,
   recordKeyOf,
   rowsOf,
   viewportColX,
+  viewportRowY,
   viewRowsRange,
   isEmptyRange
 } from './paint-utils'
-import { regionsForRows, spanRegionRect, spanCellKindOf } from '../spans/spans.js'
+import { regionsForRows, spanRegionRect } from '../spans/spans.js'
 import { isGridlineMode, paintGridlines } from './paint-gridlines'
 import { recordNumberOf } from '../shared/cell-identity'
 
@@ -43,6 +46,16 @@ function setItemHitGroup (itemHits, row, col, rects) {
   inner.set(col, rects)
 }
 
+function deleteItemHitGroup (itemHits, row, col) {
+  const inner = itemHits.get(row)
+
+  if (!inner?.has(col)) return
+
+  inner.delete(col)
+
+  if (!inner.size) itemHits.delete(row)
+}
+
 /** 绘制批次结束按当前可视窗口行 [start, end) 裁剪（窗口外行删除，长滚不增长）；
     keepRows = 与窗口相交的区域锚行（见 endSpanFrame），锚行 < start 的跨行长
     区域条目豁免保留 */
@@ -61,16 +74,13 @@ function rowBandEndX (layout, cols, bandToX) {
   return Math.max(x1, bandToX ?? x1)
 }
 
-/** 行背景带绘制（paintBodyRow / paintBodyRowSpans 单一事实源）：行底色带整宽，
-    斑马/选中底色 cap 至末列右缘视口 x（列内容区右边界），cap 掉的延伸区统一补
-    bgNormal 表格底色——ΣcolWidths < 视口宽时斑马色不出列内容区。bandToX 扩展
-    语义见 paintCellRange 头注 */
-function paintRowBandBackground (ctx, state, r, x0, bandEnd, rowHeight) {
-  const layout = state.layout
-  const y = layout.headHeight + layout.rowGeometry.topAt(r) - layout.scrollTop
-  const capEnd = Math.min(bandEnd, contentRightXOf(layout))
+/** 行背景带绘制：行底色带整宽，斑马/选中底色 cap 至末列右缘视口 x（列内容区右边界），
+    cap 掉的延伸区统一补 bgNormal 表格底色——ΣcolWidths < 视口宽时斑马色不出列内容区。
+    bandToX 扩展语义见 paintCellRange 头注 */
+function paintRowBandBackground (ctx, state, y, x0, bandEnd, rowHeight, bgColor) {
+  const capEnd = Math.min(bandEnd, contentRightXOf(state.layout))
 
-  ctx.fillStyle = rowBackground(state, r)
+  ctx.fillStyle = bgColor
   ctx.fillRect(x0, y, capEnd - x0, rowHeight)
 
   if (capEnd < bandEnd) {
@@ -79,82 +89,46 @@ function paintRowBandBackground (ctx, state, r, x0, bandEnd, rowHeight) {
   }
 }
 
-// 表体单行：行背景一条矩形覆盖列区间 + 逐格内容绘制；recordKey 行级求值一次
-// （树关时为 null，drawTreeAffordance 不消费）
-function paintBodyRow (ctx, state, records, columns, r, cols, x0, bandWidth, W, H) {
-  const { layout } = state
-  const geometry = layout.rowGeometry
-  const rowHeight = geometry.heightAt(r)
-  const y = layout.headHeight + geometry.topAt(r) - layout.scrollTop
-
-  const bandEnd = x0 + bandWidth
-
-  paintRowBandBackground(ctx, state, r, x0, bandEnd, rowHeight)
-
-  const record = records?.[r]
-
-  if (record == null) return
-
-  const recordNumber = recordNumberOf(state.recordsOffset, r)
-  const recordKey = state.flatInfo ? recordKeyOf(state, record, r) : null
-
-  for (let c = Math.max(cols.from, 0); c < cols.to; c++) {
-    const col = columns?.[c]
-
-    if (!col) continue
-
-    const rect = {
-      x: viewportColX(layout, c),
-      y,
-      width: layout.colWidths[c] || 0,
-      height: rowHeight
-    }
-
-    drawCellClipped(ctx, state, col, record, recordNumber, rect, r, c, recordKey, W, H)
-  }
-}
-
-// 表体单行（spans 分支 pass ①）：行背景一条矩形覆盖列区间 + 非 span 格内容；
-// covered 格清残留 itemHits 组（防浮层下可点），锚格内容由 region pass 统一绘制
-function paintBodyRowSpans (ctx, state, records, columns, r, cols, x0, bandWidth, W, H) {
+// 表体单行（统一普通与 spans pass ①）：行背景一条矩形覆盖列区间 + 非 span 格内容；
+// covered 格清残留 itemHits 组（防浮层下可点），锚格内容由 region pass 统一绘制。
+// recordKey 行级按需计算一次复用（选中判定 + 树形列箭头展开判定）
+function paintBodyRow (ctx, state, records, r, colEntries, x0, bandEnd, y, W, H) {
   const { layout, spans } = state
-  const geometry = layout.rowGeometry
-  const rowHeight = geometry.heightAt(r)
-  const y = layout.headHeight + geometry.topAt(r) - layout.scrollTop
-
-  const bandEnd = x0 + bandWidth
-
-  paintRowBandBackground(ctx, state, r, x0, bandEnd, rowHeight)
-
+  const rowHeight = layout.rowGeometry.heightAt(r)
   const record = records?.[r]
+  const needKey = record != null && (state.selectedKey != null || Boolean(state.flatInfo))
+  const recordKey = needKey ? recordKeyOf(state, record, r) : null
+  const bgColor = state.selectedKey != null && record != null && recordKey === state.selectedKey
+    ? state.theme.selectBg
+    : baseRowBackground(state, r)
 
-  if (record == null) return
+  paintRowBandBackground(ctx, state, y, x0, bandEnd, rowHeight, bgColor)
+
+  if (record == null) return rowHeight
 
   const recordNumber = recordNumberOf(state.recordsOffset, r)
-  const recordKey = state.flatInfo ? recordKeyOf(state, record, r) : null
+  const rowKey = state.flatInfo ? recordKey : null
+  const coveredRow = spans?.covered.get(r)
+  const anchorRow = spans?.anchors.get(r)
 
-  for (let c = Math.max(cols.from, 0); c < cols.to; c++) {
-    const col = columns?.[c]
+  for (let i = 0; i < colEntries.length; i++) {
+    const entry = colEntries[i]
+    const c = entry.index
 
-    if (!col) continue
-
-    const kind = spanCellKindOf(spans, r, c)
-
-    if (kind != null) {
-      if (kind === 'covered' && state.itemHits) setItemHitGroup(state.itemHits, r, c, [])
+    if (coveredRow?.has(c)) {
+      if (state.itemHits) deleteItemHitGroup(state.itemHits, r, c)
 
       continue
     }
 
-    const rect = {
-      x: viewportColX(layout, c),
-      y,
-      width: layout.colWidths[c] || 0,
-      height: rowHeight
-    }
+    if (anchorRow?.has(c)) continue
 
-    drawCellClipped(ctx, state, col, record, recordNumber, rect, r, c, recordKey, W, H)
+    const rect = { x: entry.x, y, width: entry.width, height: rowHeight }
+
+    drawCellClipped(ctx, state, entry.col, record, recordNumber, rect, r, c, rowKey, W, H, null, entry.rightInset)
   }
+
+  return rowHeight
 }
 
 // region pass（两遍式第②遍）：遍历与 rows 相交的 region（经 rowRegions 查询，
@@ -210,21 +184,34 @@ export function paintCellRange (ctx, state, rows, cols, bandToX) {
   const W = layout.stickyWidth
   const H = layout.stickyHeight
   const x0 = viewportColX(layout, cols.from)
-  const bandWidth = rowBandEndX(layout, cols, bandToX) - x0
+  const bandEnd = rowBandEndX(layout, cols, bandToX)
+  const blankTail = hasBlankTail(layout)
+  const showColLines = isGridlineMode(state.gridlines ?? 'all', 'column')
+  const lastCol = layout.colWidths.length - 1
+  const colEntries = []
 
-  if (!state.spans) {
-    for (let r = Math.max(rows.from, 0); r < rows.to; r++) {
-      paintBodyRow(ctx, state, records, columns, r, cols, x0, bandWidth, W, H)
-    }
+  for (let c = Math.max(cols.from, 0); c < cols.to; c++) {
+    const col = columns?.[c]
 
-    return
+    if (!col) continue
+
+    colEntries.push({
+      col,
+      index: c,
+      x: viewportColX(layout, c),
+      width: layout.colWidths[c] || 0,
+      rightInset: showColLines && (c < lastCol || blankTail) ? 1 : 0
+    })
   }
 
-  for (let r = Math.max(rows.from, 0); r < rows.to; r++) {
-    paintBodyRowSpans(ctx, state, records, columns, r, cols, x0, bandWidth, W, H)
+  const start = Math.max(rows.from, 0)
+  let y = viewportRowY(layout, start)
+
+  for (let r = start; r < rows.to; r++) {
+    y += paintBodyRow(ctx, state, records, r, colEntries, x0, bandEnd, y, W, H)
   }
 
-  paintSpanRegions(ctx, state, records, columns, rows, cols, W, H)
+  if (state.spans) paintSpanRegions(ctx, state, records, columns, rows, cols, W, H)
 }
 
 function isVeiledCell (state, row, colIndex) {
@@ -247,7 +234,7 @@ function veilEditingCell (state, row, colIndex) {
     blankTail = stickyWidth > contentWidth（三处消费点同派生式） */
 function rightInsetOf (state, colIndex) {
   const { layout } = state
-  const blankTail = layout.stickyWidth > (layout.contentWidth || 0)
+  const blankTail = hasBlankTail(layout)
   const showsColLine = (colIndex < layout.colWidths.length - 1) || blankTail
 
   return showsColLine && isGridlineMode(state.gridlines ?? 'all', 'column') ? 1 : 0
@@ -281,14 +268,12 @@ function clipIfPartial (ctx, rect, W, H) {
 // 单元格内容绘制。spanOpts（region pass 专用）：regionHeight = 区域矩形高
 // （内容垂直居中与行数上限）、rightInset 按区域末列取右缘列线占位
 // （普通格缺省按本列求值）
-function drawCellClipped (ctx, state, col, record, recordNumber, rect, row, colIndex, recordKey, W, H, spanOpts) {
+function drawCellClipped (ctx, state, col, record, recordNumber, rect, row, colIndex, recordKey, W, H, spanOpts, rightInset) {
   if (veilEditingCell(state, row, colIndex)) return
 
   const clipped = clipIfPartial(ctx, rect, W, H)
-
+  const itemHits = state.itemHits
   let itemRects = null
-
-  if (state.itemHits) itemRects = []
 
   drawCell(ctx, {
     col,
@@ -306,13 +291,16 @@ function drawCellClipped (ctx, state, col, record, recordNumber, rect, row, colI
     measure: state.measure,
     wrapCache: state.wrapCache,
     placeholder: state.placeholder,
-    rightInset: spanOpts?.rightInset ?? rightInsetOf(state, colIndex),
+    rightInset: spanOpts?.rightInset ?? rightInset ?? rightInsetOf(state, colIndex),
     regionHeight: spanOpts?.regionHeight,
     hoverItem: cellHoverItemOf(state, row, colIndex),
-    onItemRect: itemRects ? entry => itemRects.push(entry) : undefined
+    onItemRect: itemHits ? entry => { (itemRects ??= []).push(entry) } : undefined
   })
 
-  if (itemRects) setItemHitGroup(state.itemHits, row, colIndex, itemRects)
+  if (itemHits) {
+    if (itemRects) setItemHitGroup(itemHits, row, colIndex, itemRects)
+    else deleteItemHitGroup(itemHits, row, colIndex)
+  }
 
   if (clipped) ctx.restore()
 }

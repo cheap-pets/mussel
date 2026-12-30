@@ -13,3 +13,7 @@ export const ImageColumn = ({ value }) => ({
     }
   ]
 })
+
+ImageColumn.graphic = true
+ImageColumn.editable = false
+ImageColumn.copyable = false

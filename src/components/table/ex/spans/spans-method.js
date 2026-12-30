@@ -85,8 +85,10 @@ export function registerRegion (index, occupied, { row, col, rowspan, colspan },
   return region
 }
 
-/** covered 表回填：主格以外的覆盖格 → 主格坐标 */
+/** covered 表回填：主格以外的覆盖格共享同一个主格坐标对象 */
 function fillCoveredCells (index, { row, col, rowTo, colTo }) {
+  const anchor = { row, col }
+
   for (let r = row; r < rowTo; r++) {
     for (let c = col; c < colTo; c++) {
       if (r === row && c === col) continue
@@ -98,7 +100,7 @@ function fillCoveredCells (index, { row, col, rowTo, colTo }) {
         index.covered.set(r, inner)
       }
 
-      inner.set(c, { row, col })
+      inner.set(c, anchor)
     }
   }
 }
@@ -126,30 +128,47 @@ function buildSpanInfo (records, columns, row, rowCount, recordsOffset) {
   }
 }
 
+function buildColumnLookup (columns) {
+  const byKey = new Map()
+  const byField = new Map()
+
+  for (let i = 0; i < columns.length; i++) {
+    const col = columns[i]
+
+    if (col?.key !== undefined) {
+      const list = byKey.get(col.key)
+
+      if (list) list.push(i)
+      else byKey.set(col.key, [i])
+    }
+
+    if (col?.field !== undefined) {
+      const list = byField.get(col.field)
+
+      if (list) list.push(i)
+      else byField.set(col.field, [i])
+    }
+  }
+
+  return { byKey, byField }
+}
+
 /** 键解析：先 column.key 精确匹配；否则 field 匹配全部列（命中多列警告一次/键，
     无匹配列忽略 + 警告一次/键——warnedKeys 键级去重）。返回命中的列下标数组 */
-function resolveDeclColumns (columns, name, warnedKeys, emitWarn) {
-  const byKey = []
+function resolveDeclColumns (lookup, name, warnedKeys, emitWarn) {
+  const byKey = lookup.byKey.get(name)
 
-  for (let i = 0; i < columns.length; i++) {
-    if (columns[i]?.key === name) byKey.push(i)
-  }
+  if (byKey) return byKey
 
-  if (byKey.length) return byKey
+  const byField = lookup.byField.get(name)
 
-  const byField = []
-
-  for (let i = 0; i < columns.length; i++) {
-    if (columns[i]?.field === name) byField.push(i)
-  }
-
-  if (!byField.length) {
+  if (!byField) {
     if (!warnedKeys.has(name)) {
       warnedKeys.add(name)
       emitWarn(`key:${name}:none`, `spanMethod 键 "${name}" 无匹配列，声明忽略`)
     }
 
-    return byField
+    return []
   }
 
   if (byField.length > 1 && !warnedKeys.has(name)) {
@@ -241,11 +260,11 @@ function errorMessageOf (err) {
     'rest' 展开 / 固定列夹紧、树形/check 列丢弃、异常按 null 处置 */
 /** 单行声明落地：逐键解析列（key 优先→field）→ 列级接管 → 树形/check 列丢弃 →
     跨度解析与 'rest' 展开 → 区域登记 */
-function registerRowDeclarations (declared, spanCtx, index, occupied, warnedKeys, row) {
+function registerRowDeclarations (declared, spanCtx, lookup, index, occupied, warnedKeys, row) {
   const { columns, fixed, rowCount, emitWarn, takenOver } = spanCtx
 
   for (const name of Object.keys(declared)) {
-    for (const colIndex of resolveDeclColumns(columns, name, warnedKeys, emitWarn)) {
+    for (const colIndex of resolveDeclColumns(lookup, name, warnedKeys, emitWarn)) {
       // 列级接管（语义见 spans-auto collectAutoRowSpanColumns）
       takenOver.add(colIndex)
 
@@ -280,6 +299,7 @@ function registerRowDeclarations (declared, spanCtx, index, occupied, warnedKeys
 
 export function applySpanMethod (spanCtx, index, occupied) {
   const { records, columns, spanMethod, recordsOffset, rowCount, emitWarn } = spanCtx
+  const lookup = buildColumnLookup(columns)
   const warnedKeys = new Set()
 
   for (let row = 0; row < rowCount; row++) {
@@ -308,6 +328,6 @@ export function applySpanMethod (spanCtx, index, occupied) {
       continue
     }
 
-    registerRowDeclarations(declared, spanCtx, index, occupied, warnedKeys, row)
+    registerRowDeclarations(declared, spanCtx, lookup, index, occupied, warnedKeys, row)
   }
 }

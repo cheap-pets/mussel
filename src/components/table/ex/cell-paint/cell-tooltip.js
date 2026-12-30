@@ -5,7 +5,7 @@ import {
   BUTTON_ICON_SIZE,
   CELL_PADDING_FALLBACK
 } from '../shared/constants'
-import { cellFontOf, wrapLines } from '../shared/text-wrap'
+import { cellFontOf, wrapLines, joinTooltipText } from '../shared/text-wrap'
 import { resolveCellContent, capMaxLinesOf } from './cell-content'
 import { resolveItemKind, itemClassOf, tagFontOf, imageLayoutSize } from './item-painters'
 import { getImageEntry } from './icon-image'
@@ -18,11 +18,6 @@ import { buttonHeightOf, EMPTY_BUTTON } from './canvas-kind-painters'
 // 测量式；img 条目只读缓存（getImageEntry），判定期不调用 requestImage、不发起加载
 
 const TOOLTIP_NOOP = () => {}
-
-/** tooltip 全文串：逐项 String 化、过滤空串后 '；' 连接（文本路径直接 String 化） */
-function joinTooltipText (parts) {
-  return parts.map(part => String(part ?? '')).filter(part => part !== '').join('；')
-}
 
 /** title 协议自动形态（未设置/true）：溢出才提示全文；false/''/0 与自定义
     String·Function 均非自动（use-cell-tooltip +n pill 分支同源判定） */

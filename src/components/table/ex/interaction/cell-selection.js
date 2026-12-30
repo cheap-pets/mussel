@@ -3,12 +3,10 @@
  * 选中格可见性滚动量。全纯函数、无壳状态（壳编排见 use-cell-select.js）。
  */
 import { resolveCellContent } from '../cell-paint/cell-content'
+import { CELL_COPY_EXCLUDED_TYPES } from '../shared/column-meta'
 import { recordNumberOf } from '../shared/cell-identity'
 
-/** 复制排除类型（图形列无文本语义）：check / button / progress / img・image /
-    icon。bool 列不入清单——canvas 渲染为文字（是/否），有可复制文本；
-    图形列仍可选中，仅 Ctrl+C 不写剪贴板 */
-export const CELL_COPY_EXCLUDED_TYPES = ['check', 'button', 'progress', 'img', 'image', 'icon']
+export { CELL_COPY_EXCLUDED_TYPES }
 
 /** 只读求值出口（cell-tooltip.js TOOLTIP_NOOP 同款）：复制不得触发列 render 内 emit */
 const COPY_NOOP = () => {}

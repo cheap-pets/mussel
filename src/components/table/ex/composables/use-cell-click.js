@@ -315,7 +315,7 @@ export function useCellClick (host) {
       record,
       recordIndex: hit.rowIndex,
       editable: props.editable,
-      style: toPxStyle(editorStyle),
+      style: toPxStyle(editorStyle, cur.headHeight),
       bordered: editorStyle.bordered,
       getEditorEl: () => host.editorEl.value
     })
@@ -364,9 +364,15 @@ export function useCellClick (host) {
   }
 
   /** computeEditorStyle 产出数值；Vue :style 不自动补 px（el.style.left = '624'
-      非法被浏览器忽略），此处转 px 串后再入编辑态 */
-  function toPxStyle ({ left, top, width, height }) {
-    return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }
+      非法被浏览器忽略），此处转 px 串后再入编辑态；格上缘滚入表头下方时裁剪顶部 */
+  function toPxStyle ({ left, top, width, height }, headHeight = 0) {
+    const style = { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }
+
+    if (top < headHeight) {
+      style.clipPath = `inset(${headHeight - top}px 0 0 0)`
+    }
+
+    return style
   }
 
   // 编辑关闭 veil 清理：仅 editing 变为 null（关闭）时恢复编辑格内容。commit

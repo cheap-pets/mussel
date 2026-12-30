@@ -56,6 +56,9 @@ function domRenderOf ({ icon, color, size, title }) {
 export const IconColumn = {
   // icon 列惯例居中（同 enum / rec_no 的类型级 align 字段）
   align: 'center',
+  graphic: true,
+  editable: false,
+  copyable: false,
   compile: (column, dom = false) => {
     const getColor = ensureFn(column.color)
     const size = iconSizeOf(column.iconOption)
@@ -75,19 +78,11 @@ export const IconColumn = {
       }
 
       // 查表在 render 内每次求值（不在列准备期快照）——运行时 installIcons 后即时生效
-      const icon = icons[value]
+      const icon = resolveIconEntry(value)
 
-      if (!icon) {
-        warn({
-          component: 'Icon',
-          message: `Invalid icon "${value}": unregistered icon name. Please register it via installIcons first.`
-        })
-
-        return
-      }
+      if (!icon) return
 
       const color = getColor(record, value) || null
-      const title = showTitle && value
 
       if (!dom) {
         // canvas 单条目仍走 items 数组（复用 measureItem/drawItem 主干）
@@ -96,13 +91,12 @@ export const IconColumn = {
             kind: 'icon',
             icon, // 注册表项原引用 { svg?, cls?, ... }（cls 码点解析由画布侧 glyph-resolve 懒触发）
             color, // 色名；绘制期 theme.colors 查表，未知/缺省回退 textColor
-            size,
-            title
+            size
           }]
         }
       }
 
-      return domRenderOf({ icon, color, size, title })
+      return domRenderOf({ icon, color, size, title: showTitle && value })
     }
   }
 }

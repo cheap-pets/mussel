@@ -7,6 +7,7 @@ import {
 } from '../shared/constants'
 import { cellFontOf } from '../shared/text-wrap'
 import { expandableAt, isExpandedKey } from '../shared/tree'
+import { columnTypeMetaOf } from '../shared/column-meta'
 import { resolveCellContent, capMaxLinesOf } from './cell-content'
 import { drawTextValue } from './cell-text'
 import { drawItems, itemClassOf, isLinkEntryHovered, linkHoverColorOf, linkTextColorOf } from './item-painters'
@@ -112,36 +113,40 @@ function isSkippableRect (rect) {
   return !rect || rect.width <= 0 || rect.height <= 0
 }
 
+const CANVAS_KIND_PAINTERS = {
+  progress: (ctx, rect, content, { padding, theme, record, centerY, measure }) =>
+    drawProgress(ctx, rect, content, { padding, theme, record, measure, centerY }),
+  button: (ctx, rect, content, {
+    col, padding, theme, record, onItemRect, measure, centerY, hoverItem, rightInset, onImageLoad, row, colIndex
+  }) => drawButton(ctx, rect, content, {
+    align: col._align,
+    padding,
+    theme,
+    record,
+    onItemRect,
+    measure,
+    centerY,
+    hoverItem,
+    rightInset,
+    onImageLoad,
+    row,
+    colIndex
+  })
+}
+
 function drawCanvasKindContent (
   ctx, rect, content, col, padding, theme, record, measure, onItemRect, centerY, hoverItem, rightInset,
   onImageLoad, row, colIndex
 ) {
-  if (content.canvasKind === 'progress') {
-    drawProgress(ctx, rect, content, { padding, theme, record, measure, centerY })
+  const painter = CANVAS_KIND_PAINTERS[content.canvasKind]
 
-    return true
-  }
+  if (!painter) return false
 
-  if (content.canvasKind === 'button') {
-    drawButton(ctx, rect, content, {
-      align: col._align,
-      padding,
-      theme,
-      record,
-      onItemRect,
-      measure,
-      centerY,
-      hoverItem,
-      rightInset,
-      onImageLoad,
-      row,
-      colIndex
-    })
+  painter(ctx, rect, content, {
+    col, padding, theme, record, onItemRect, measure, centerY, hoverItem, rightInset, onImageLoad, row, colIndex
+  })
 
-    return true
-  }
-
-  return false
+  return true
 }
 
 // items 数组落地：单 item + line-clamp class 形态改道 drawText 多行（DOM 风格
@@ -170,8 +175,10 @@ function drawContentItems (
     }
   }
 
+  const typeMeta = columnTypeMetaOf(col.type)
+
   // link/list 条目列竖排（list 兼容链路：canvas 产物 kind 恒 'link'，绘制零新增分支）
-  if (col.type === 'link' || col.type === 'list') {
+  if (typeMeta?.isEntry) {
     drawLinkItems(ctx, rect, content.items, {
       align: col._align,
       padding,
@@ -199,7 +206,7 @@ function drawContentItems (
     hoverItem,
     row,
     colIndex,
-    tagOverflowBadge: col.type === 'tag'
+    tagOverflowBadge: typeMeta?.tagOverflowBadge === true
   })
 }
 

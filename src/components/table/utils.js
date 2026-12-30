@@ -20,3 +20,24 @@ export function parseOrderBy (orderBy) {
 
   return { field, direction }
 }
+
+/** 排序方向映射（table.vue 与 ex paint-header 共用）：{ [field]: 'up' | 'down' } */
+export function sortDirectionOf (orderBy) {
+  if (!orderBy) return {}
+
+  const { field, direction } = parseOrderBy(orderBy)
+
+  return { [field]: direction === 'desc' ? 'down' : 'up' }
+}
+
+/** check ✓ 表头判定（table.vue 与 ex click-resolve / paint-header 共用）：
+    type === 'check' 且配置 field/headerCheckbox 且 headerChecked 受控对象存在 */
+export function isCheckHeaderColumn (column, headerChecked) {
+  return Boolean(
+    column &&
+    column.type === 'check' &&
+    column.field &&
+    column.headerCheckbox &&
+    headerChecked
+  )
+}

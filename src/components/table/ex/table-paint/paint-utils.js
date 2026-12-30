@@ -1,5 +1,7 @@
-/** 绘制共享工具：视口换算 / 行背景 / 排序解析 / clip（painter 簇共享层） */
-import { parseOrderBy } from '../../utils'
+/** 绘制共享工具：视口换算 / 行背景 / clip（painter 簇共享层） */
+import { viewportColX, viewportRowY, contentRightXOf } from '../shared/viewport-geometry'
+
+export { viewportColX, viewportRowY, contentRightXOf }
 
 export const FALLBACK_DPR = 1
 
@@ -21,17 +23,6 @@ export function recordKeyOf (state, record, row) {
       : row
 }
 
-// 行几何直取 layout.rowGeometry：layout 恒由 relayout() 产出、恒携几何；缺失即
-// TypeError 快速暴露
-
-export function viewportColX (layout, col) {
-  return (layout.colLefts[col] || 0) - (col < layout.fixedCount ? 0 : layout.scrollLeft)
-}
-
-export function viewportRowY (layout, row) {
-  return layout.headHeight + layout.rowGeometry.topAt(row) - layout.scrollTop
-}
-
 /** 单元格视口矩形（use-table-api getCellRect 坐标辅助 / 自检基准式共用） */
 export function cellRectAt (layout, row, col) {
   return {
@@ -40,13 +31,6 @@ export function cellRectAt (layout, row, col) {
     width: layout.colWidths?.[col] || 0,
     height: layout.rowGeometry.heightAt(row)
   }
-}
-
-/** 有效内容右缘视口 x（末列右缘；n=0 时 0）——行底色/格线/表头/hover 带 cap 共用式 */
-export function contentRightXOf (layout) {
-  const n = layout.colWidths.length
-
-  return n ? viewportColX(layout, n - 1) + (layout.colWidths[n - 1] || 0) : 0
 }
 
 /** 有效内容底缘视口 y（末行底部，行满/溢出时收敛为 stickyHeight；空表恒
@@ -91,16 +75,6 @@ export function rowBackground (state, row) {
   if (isSelectedRow(state, row)) return state.theme.selectBg
 
   return baseRowBackground(state, row)
-}
-
-// —— 排序方向（table.vue 同款解析，utils.parseOrderBy 单一事实源） ——
-
-export function sortDirectionOf (orderBy) {
-  if (!orderBy) return {}
-
-  const { field, direction } = parseOrderBy(orderBy)
-
-  return { [field]: direction === 'desc' ? 'down' : 'up' }
 }
 
 // —— clip / 擦除工具 ——

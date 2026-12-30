@@ -124,6 +124,11 @@ export const catalog = [
         desc: 'MuTableEx：首绘优化基准场景与指标（短路 / 计数通道 / 变高）'
       },
       {
+        path: 'data/table-ex-hub',
+        title: 'TableEx 工作台',
+        desc: '统一演示页：能力演示 / 性能基准矩阵 / 全量模块自检'
+      },
+      {
         path: 'data/tree',
         title: 'Tree 树（基础）',
         desc: '数据结构、图标与自定义节点'

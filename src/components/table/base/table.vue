@@ -19,7 +19,7 @@
             :style="[col._ctrlStyle, col.headerStyle]"
             @click="onHeaderClick(col)">
             <div
-              v-if="col.type === 'check' && col.field && col.headerCheckbox && headerChecked"
+              v-if="isCheckHeaderColumn(col, headerChecked)"
               class="mu-table__cell-check"
               :data-checked="headerChecked[col.field] || null"
               @click.stop="onHeaderCheckChange(col, !headerChecked[col.field])">
@@ -32,13 +32,13 @@
       </thead>
       <tbody ref="tableBodyEl" @mouseleave="setHoverIndicator()">
         <table-row
-          v-for="(rec, recIdx) in records"
-          :key="getRecordKey(rec)"
+          v-for="entry in recordEntries"
+          :key="entry.key"
           :columns="internalColumns"
-          :record="rec"
-          :record-index="recIdx"
-          :record-number="recordsOffset + recIdx + 1"
-          :class="(selectedRecKey != null && getRecordKey(rec) === selectedRecKey) ? 'mu-table__tr--selected' : null" />
+          :record="entry.record"
+          :record-index="entry.index"
+          :record-number="recordsOffset + entry.index + 1"
+          :class="(selectedRecKey != null && entry.key === selectedRecKey) ? 'mu-table__tr--selected' : null" />
       </tbody>
     </table>
     <div class="mu-table__bottom-shadow" />
@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-  import { ref, shallowRef, reactive, computed, watch, provide, onBeforeUnmount } from 'vue'
+  import { ref, shallowRef, reactive, computed, watch, provide, toRef, onBeforeUnmount } from 'vue'
   import { throttle, debounce } from 'throttle-debounce'
   import { autoIncrementKeyBuilder } from '@/utils/key-builder'
 
@@ -59,34 +59,15 @@
   import { getPixelNumber } from '@/utils/size'
   import { getCellAlignClass } from '@/utils/style'
 
-  import { parseOrderBy, resolveSelectedKey } from '../utils'
-  import { resolveColumnType } from '../column-types'
+  import { commonTableProps } from '../props'
+  import { isCheckHeaderColumn, resolveSelectedKey, sortDirectionOf as resolveSortDirection } from '../utils'
+  import { prepareColumnBase } from '../column-prepare'
 
   import TableRow from './table-row.vue'
 
   import './table.scss'
 
-  const props = defineProps({
-    keyField: String,
-    records: { type: Array, default: () => [] },
-    columns: { type: Array, default: () => [] },
-    selectedRecord: Object,
-    selectedRecordKey: [String, Number],
-    headerChecked: Object,
-    orderBy: String,
-    recordsOffset: { type: Number, default: 0 },
-    fixedLeftColumns: Number,
-    gridlines: {
-      default: 'all',
-      validator: v => ['none', 'all', 'row', 'column'].includes(v)
-    },
-    hoverMode: {
-      default: 'row',
-      validator: v => ['none', 'row', 'column', 'cross', 'cell'].includes(v)
-    },
-    striped: Boolean,
-    placeholder: String
-  })
+  const props = defineProps(commonTableProps)
 
   const emit = defineEmits([
     'header-click',
@@ -130,6 +111,14 @@
     return props.keyField ? rec[props.keyField] : genRecordKey(rec)
   }
 
+  const recordEntries = computed(() =>
+    props.records.map((record, index) => ({
+      record,
+      index,
+      key: getRecordKey(record)
+    }))
+  )
+
   const isEmpty = computed(() => !props.records?.length)
 
   const wrapClass = computed(() => {
@@ -145,15 +134,7 @@
     }
   })
 
-  const sortDirection = computed(() => {
-    if (!props.orderBy) return {}
-
-    const { field, direction } = parseOrderBy(props.orderBy)
-
-    return {
-      [field]: direction === 'desc' ? 'down' : 'up'
-    }
-  })
+  const sortDirection = computed(() => resolveSortDirection(props.orderBy))
 
   const selectedRecKey = computed(() => resolveSelectedKey(props))
 
@@ -184,26 +165,19 @@
     let left = fixed ? 0 : null
 
     const columns = props.columns.map((el, idx) => {
-      const col = { ...el, _raw: el, _key: el.key ?? genColumnKey(el) }
-      const type = resolveColumnType(el.type)
+      const { col, type } = prepareColumnBase(el, { genColumnKey, dom: true })
 
       const { width = type.width, align = type.align } = el
 
-      col._text = ensureFn(el.text)
-      col._value = ensureFn(el.value)
-      col._title = ensureFn(el.title)
       col._class = ensureFn(el.class)
       col._style = ensureFn(el.style)
 
       col._colStyle = { width, minWidth: el.minWidth, maxWidth: el.maxWidth }
       col._ctrlClass = [getCellAlignClass(align)]
-      col._render = type.compile ? type.compile(el, true) : (type.render || type)
 
       if (left != null) {
         left = applyFixedColumn(col, idx, left, fixed, props.columns.length)
       }
-
-      col.placeholder ??= props.placeholder
 
       return col
     })
@@ -283,7 +257,7 @@
     const pos = offsetToWrap(cell)
     const cellLeft = cell.offsetLeft
     const fixedWidth = fixedColumnsWidth.value
-    const scrollLeft = tableEl.value.parentNode.scrollLeft
+    const scrollLeft = wrapEl.value.scrollLeft
 
     // 指示条随内容滚动（非视口坐标）：sticky 格的 offsetLeft 已含滚动位移，固定列 offset=0 即对齐；
     // 非固定列被固定列实际遮挡量 = 固定区右缘（视口 x = fixedWidth）到该列左缘
@@ -314,13 +288,22 @@
     if (mode !== 'row') setColHoverIndicator(cell, column)
   }, { noLeading: true })
 
+  function updateFixedColumnsWidth () {
+    const table = tableEl.value
+
+    if (!table) return
+
+    const th = table.querySelector('th.last-fixed-col')
+
+    fixedColumnsWidth.value = th ? th.offsetLeft + th.offsetWidth : 0
+  }
+
   const onResize = throttle(100, () => {
     const el = wrapEl.value
 
     if (!el) return
 
     const table = tableEl.value
-    const th = table.querySelector('th.last-fixed-col')
 
     const x = table.offsetWidth - el.clientWidth
     const y = table.offsetHeight - el.clientHeight
@@ -328,9 +311,7 @@
     xOverflowed.value = x > 0.5
     yOverflowed.value = y > 0.5
 
-    if (th) {
-      fixedColumnsWidth.value = th.offsetLeft + th.offsetWidth
-    }
+    updateFixedColumnsWidth()
 
     setHoverSize()
   }, { noLeading: true })
@@ -364,7 +345,7 @@
   function onCellClick (record, column, recordIndex) {
     const key = getRecordKey(record)
 
-    if (key !== props.selectedRecordKey) {
+    if (key !== selectedRecKey.value) {
       emit('update:selected-record-key', key)
     }
 
@@ -374,6 +355,8 @@
 
     emit('cell-click', { record, recordIndex, column })
   }
+
+  watch(() => props.fixedLeftColumns, updateFixedColumnsWidth, { flush: 'post' })
 
   watch(
     () => props.records,
@@ -388,12 +371,14 @@
   provide('table', {
     setHoverIndicator,
     onCellClick,
-    emit
+    emit,
+    placeholder: toRef(props, 'placeholder')
   })
 
   onBeforeUnmount(() => {
     onResize.cancel()
     onScroll.cancel()
+    cancelScrolling.cancel()
     setHoverSize.cancel()
     setHoverIndicator.cancel()
   })

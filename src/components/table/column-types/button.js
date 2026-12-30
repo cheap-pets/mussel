@@ -2,6 +2,7 @@ import { ensureFn } from '@/utils/type'
 import { MuButton } from '@/components/button'
 import { BUTTON_COLORS } from '@/components/button/button'
 import { resolveIconEntry } from './icon'
+import { wrapArrayValue } from './shared'
 
 // button 列：条目按钮列。column.buttons: Array | (record, value) => Array，按钮
 // { caption?, icon?, color?, disabled? }，caption/icon 互斥、caption 优先；
@@ -60,25 +61,19 @@ function domItemOf (button, { isLink, showTitle, columnRef, record, emit }) {
   }
 }
 
-// buttons 缺省包装（tag 列 valueToTags 同构）：数组对象元素原样保留（caption/
-// icon/color/disabled），字符串/数字元素包 { caption: el }；非数组值包单元素
-// 数组；value == null 不产条目
-function valueToButtons (record, value) {
-  if (value != null) {
-    return Array.isArray(value)
-      ? value.map(el => (el != null && typeof el === 'object' ? el : { caption: el }))
-      : [{ caption: value }]
-  }
-}
+const valueToButtons = (record, value) => wrapArrayValue(value, 'caption')
 
 export const ButtonColumn = {
+  graphic: true,
+  editable: false,
+  copyable: false,
   compile: (column, dom = false) => {
     const getButtons = ensureFn(column.buttons || valueToButtons)
 
     const isLink = column.link === true
     const showTitle = column.title === true
 
-    // payload column 回原始引用：canvas prepareColumn 产物挂 _raw（ex/cell-content.js）
+    // 双端 compile 入参恒为用户原始列；_raw 回退防御未来派生列传入
     const columnRef = column._raw ?? column
 
     return ({ record, value, emit }) => {

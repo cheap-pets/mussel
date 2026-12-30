@@ -18,6 +18,7 @@ import {
   ensureRowMeasured,
   isEntryColumn
 } from './row-geometry'
+import { ROW_HEIGHT_FALLBACK } from '../shared/constants'
 import { recordNumberOf } from '../shared/cell-identity'
 
 /** autoRowSpan 标记签名值（函数形态取 'fn'——函数体不定长，不进签名串） */
@@ -155,7 +156,7 @@ export function createRowGeometryController (deps) {
     if (mode === 'variable') return variableGeometry
 
     return uniformGeometryOf({
-      rowHeight: theme.rowHeight || 36,
+      rowHeight: theme.rowHeight || ROW_HEIGHT_FALLBACK,
       rowCount: rows.length
     })
   }
@@ -386,6 +387,14 @@ export function createRowGeometryController (deps) {
         : -1
       const indentOf = row =>
         needIndent && treeColIndex >= 0 ? treeIndents(treeColIndex, row) || 0 : 0
+      const measureParams = {
+        ...base,
+        colWidths: cur.colWidths,
+        spans,
+        record: null,
+        recordNumber: 0,
+        row: 0
+      }
       let delta = 0
 
       for (let row = start; row < end; row++) {
@@ -399,14 +408,11 @@ export function createRowGeometryController (deps) {
           cached.indent === indent
         ) continue
 
-        const height = ensureRowMeasured({
-          record: rows[row],
-          recordNumber: recordNumberOf(recordsOffset, row),
-          colWidths: cur.colWidths,
-          ...base,
-          row,
-          spans
-        })
+        measureParams.record = rows[row]
+        measureParams.recordNumber = recordNumberOf(recordsOffset, row)
+        measureParams.row = row
+
+        const height = ensureRowMeasured(measureParams)
 
         measuredRowHeights.set(rows[row], { height, indent, recordsVersion: version })
         delta += variableGeometry.updateHeight(row, height)

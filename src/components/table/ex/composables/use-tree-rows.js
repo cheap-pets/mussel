@@ -18,6 +18,7 @@
  */
 import { computed, shallowRef, watch } from 'vue'
 
+import { isTreeExcludedType } from '../shared/column-meta'
 import { TREE_INDENT } from '../shared/constants'
 import { buildChildrenIndex, buildFlatRows, resolveInitialExpandedKeys, toggleKey } from '../shared/tree'
 
@@ -92,7 +93,7 @@ export function useTreeRows (host) {
 
     if (!props.tree || cols.some(col => col._isTreeColumn)) return cols
 
-    let index = cols.findIndex(col => col.type !== 'check' && col.type !== 'rec_no')
+    let index = cols.findIndex(col => !isTreeExcludedType(col.type))
 
     if (index < 0) index = 0
 
@@ -159,21 +160,15 @@ export function useTreeRows (host) {
       level: meta.level
     })
 
-    host.relayout()
+    host.runAnchoredRelayout({
+      shiftOf: nextLayout => {
+        if (!anchor) return 0
 
-    if (anchor && el && host.getLayout()) {
-      const row = (displayRows.value ?? []).indexOf(anchor.record)
+        const row = (displayRows.value ?? []).indexOf(anchor.record)
 
-      if (row >= 0) {
-        const shift = host.getLayout().rowGeometry.topAt(row) - anchor.top
-
-        if (shift) el.scrollTop += shift
+        return row >= 0 ? nextLayout.rowGeometry.topAt(row) - anchor.top : 0
       }
-    }
-
-    // 锚定补偿写入后以最终 scrollTop 同步窗口并重绘（不等下一帧 scroll 事件）
-    host.recomputeViewWindows()
-    host.redraw()
+    })
   }
 
   /** 展开全部：等价展开集 = 全部有子节点 key */
@@ -200,14 +195,16 @@ export function useTreeRows (host) {
 
   // —— 树 watch 契约 ——
 
+  // 首次入场解析 defaultExpandLevel（取代 immediate watch 避免 setup 期空 relayout）
+  resolveInitialExpansion()
+
   // tree 开/关 → displayRows 切换 records 原序/平铺 + 几何 rebuild + spacer +
-  // 锚定 + 整幅重绘；关闭→开启首开重解析展开集（受控 prop 非空时直取 prop）。
-  // immediate：首布局前解析（首次入场 defaultExpandLevel 解析）
+  // 锚定 + 整幅重绘；关闭→开启首开重解析展开集（受控 prop 非空时直取 prop）
   watch(() => props.tree, (now, before) => {
     if (now && !before) resolveInitialExpansion()
 
     host.relayout()
-  }, { immediate: true })
+  })
 
   // treeProps 引用变化 → key/parentKey 字段名变化使既有展开集语义失效 →
   // 清空展开集 + defaultExpandLevel 重解析 → childrenIndex/displayRows 全链重建
@@ -224,7 +221,16 @@ export function useTreeRows (host) {
 
     const next = new Set(value)
     const current = treeExpanded.value
-    const same = current.size === next.size && [...next].every(k => current.has(k))
+    let same = current.size === next.size
+
+    if (same) {
+      for (const k of next) {
+        if (!current.has(k)) {
+          same = false
+          break
+        }
+      }
+    }
 
     treeExpanded.value = next
 

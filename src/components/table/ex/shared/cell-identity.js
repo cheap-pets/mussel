@@ -14,3 +14,8 @@ export function isSamePoint (prev, next) {
 export function recordNumberOf (recordsOffset, row) {
   return (recordsOffset || 0) + row + 1
 }
+
+/** 矩形命中判定（视口坐标，半开区间 [x, x+w) × [y, y+h)） */
+export function isPointInRect (x, y, rect) {
+  return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
+}

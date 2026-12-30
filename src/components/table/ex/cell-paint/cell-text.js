@@ -171,9 +171,10 @@ function drawWrappedText (ctx, rect, display, align, {
   padding, theme, color, measure, wrapCache, maxLines, centerY, rightInset, underline
 }) {
   const contentWidth = rect.width - padding * 2
+  const font = cellFontOf(theme)
   const lineHeight = cellLineHeightOf(theme)
   const { lines } = wrapLines({
-    text: String(display), font: cellFontOf(theme), maxWidth: contentWidth, measure, cache: wrapCache, maxLines
+    text: String(display), font, maxWidth: contentWidth, measure, cache: wrapCache, maxLines
   })
 
   ctx.fillStyle = color || theme?.textColor
@@ -189,7 +190,7 @@ function drawWrappedText (ctx, rect, display, align, {
 
   for (const line of lines) {
     // 行宽走注入 measure 缓存（wrapLines 同源）；下划线 x 与文本起点同口径
-    const lineWidth = measure(line, cellFontOf(theme))
+    const lineWidth = measure(line, font)
 
     ctx.fillText(line, anchorX, y)
 

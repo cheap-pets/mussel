@@ -1,21 +1,16 @@
 import { ensureFn } from '@/utils/type'
+import { wrapArrayValue } from './shared'
 
 function isValidTag (tag) {
-  return tag.caption != null && tag.caption !== ''
+  return tag != null && tag.caption != null && tag.caption !== ''
 }
 
 export const TagColumn = {
+  graphic: true,
+  editable: false,
+  tagOverflowBadge: true,
   compile: (column, dom = false) => {
-    function valueToTags (record, value) {
-      if (value != null) {
-        return Array.isArray(value)
-
-          // 对象元素原样保留（可带 caption/color/pill/flat），字符串/数字元素仍包
-          // { caption: el }
-          ? value.map(el => (el != null && typeof el === 'object' ? el : { caption: el }))
-          : [{ caption: value }]
-      }
-    }
+    const valueToTags = (record, value) => wrapArrayValue(value, 'caption')
 
     const { tagOption = {} } = column
     const { max, pill: _pill, flat: _flat, color: _color } = tagOption
@@ -42,7 +37,6 @@ export const TagColumn = {
               return {
                 kind: 'tag',
                 text: '...',
-                title: showTitle && tags.slice(idx).map(el => el.caption).join('\n\n'),
                 onItemClick: () => emit('cell-item-click', { record, column, tag: '...' })
               }
             }
@@ -52,7 +46,6 @@ export const TagColumn = {
             return {
               kind: 'tag',
               text: caption,
-              title: showTitle && caption,
               color: color || null,
               onItemClick: () => emit('cell-item-click', { record, column, tag })
             }

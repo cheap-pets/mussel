@@ -4,8 +4,12 @@
  * （check 翻转/选中）、单击开编辑门控。只含纯决策函数，不绑定任何事件；
  * 命中检测与光标判定见 hit-test.js，调宽 clamp 见 resize-resolve.js。
  */
-import { parseOrderBy } from '../../utils'
+import { isCheckHeaderColumn, parseOrderBy } from '../../utils'
+import { isPointInRect } from '../shared/cell-identity'
+import { MAX_LINES_LIMIT } from '../shared/text-wrap'
 import { isTreeArrowSlot } from './hit-test'
+
+export { isCheckHeaderColumn }
 
 /**
  * 排序 next：无 → asc → desc → 无（清空为 ''）。orderBy 解析同 table.vue
@@ -26,35 +30,6 @@ export function resolveOrderByNext (orderBy, field) {
   return direction === 'asc' ? `${field}:desc` : ''
 }
 
-/**
- * check ✓ 表头判定（渲染条件与 table.vue 同款）：type === 'check' 且配置
- * field/headerCheckbox 且 headerChecked 受控对象存在。headerChecked 缺失时
- * ✓ 不渲染，该列按普通表头处理。
- *
- * @param {Object} column 列定义（原始或内部列）
- * @param {Object} [headerChecked] 表格级受控对象
- * @returns {Boolean}
- */
-export function isCheckHeaderColumn (column, headerChecked) {
-  return Boolean(
-    column &&
-    column.type === 'check' &&
-    column.field &&
-    column.headerCheckbox &&
-    headerChecked
-  )
-}
-
-/**
- * 表头点击动作：check ✓ 表头只发 update:header-checked，不发 header-click
- * （对齐 table.vue @click.stop）；其余表头均发 header-click（payload 取原始列），
- * 可排序列另发 update:order-by(next)，header-click 照发保持兼容。
- *
- * @param {Object} params.column 命中列（原始或带 _raw 的内部列）
- * @param {Object} [params.headerChecked] 表格级受控对象
- * @param {String} [params.orderBy] 当前排序
- * @returns {{ events: Array<{ name: String, args: Array }> }}
- */
 export function resolveHeaderClick ({ column, headerChecked, orderBy }) {
   const raw = column?._raw ?? column
   const events = []
@@ -153,19 +128,11 @@ function isItemClickable (itemHits, hit) {
   )
 }
 
-/** 矩形命中判定（视口坐标，半开区间 [x, x+w) × [y, y+h)） */
-function isItemRectHit (hit, rect) {
-  return (
-    hit.x >= rect.x && hit.x < rect.x + rect.width &&
-    hit.y >= rect.y && hit.y < rect.y + rect.height
-  )
-}
-
 /** 首个命中条目，无命中 null；disabled 随条目透传（缺字段 false），link =
     entry.link !== false（与 item-painters isLinkEntryHovered 同谓词） */
 function findHitItem (hit, rects) {
   for (const entry of rects) {
-    if (isItemRectHit(hit, entry.rect)) {
+    if (isPointInRect(hit.x, hit.y, entry.rect)) {
       return {
         kind: entry.kind,
         index: entry.index,
@@ -218,7 +185,7 @@ export function resolveItemClick ({ hit, itemHits } = {}) {
  * @returns {Boolean}
  */
 export function isCappedDotsItem (item, items, col) {
-  const maxItems = col._maxItems ?? 10
+  const maxItems = col._maxItems ?? MAX_LINES_LIMIT
 
   return item.kind === 'link' && items.length > maxItems && item.index === maxItems - 1
 }

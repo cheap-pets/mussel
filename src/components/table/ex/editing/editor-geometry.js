@@ -8,6 +8,7 @@ import {
   ROW_HEIGHT_FALLBACK,
   CELL_BUTTON_AREA
 } from '../shared/constants'
+import { hasBlankTail } from '../shared/viewport-geometry'
 
 /** 编辑浮层盒矩形（单一事实源：hover 描边与浮层盒同源，painter import 同一函数）。
     按格线占位内缩：topGridline/rightGridline 标示本格被行线/列线占用，占用则盒缘退至格线内侧 1px */
@@ -39,7 +40,7 @@ export function editorGridlineFlagsOf ({
 
   return {
     topGridline: topAnchor > 0 && (mode === 'all' || mode === 'row'),
-    rightGridline: (rightAnchor < colCount || stickyWidth > (contentWidth || 0)) &&
+    rightGridline: (rightAnchor < colCount || hasBlankTail({ stickyWidth, contentWidth })) &&
       (mode === 'all' || mode === 'column')
   }
 }

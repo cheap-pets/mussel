@@ -2,5 +2,7 @@
 export const RecordNumberColumn = {
   align: 'center',
   width: '50px',
+  editable: false,
+  treeExcluded: true,
   render: ({ recordNumber }) => ({ text: recordNumber })
 }

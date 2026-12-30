@@ -3,7 +3,7 @@ import { isObject } from '@/utils/type'
 export function mappingsFromOptions (options) {
   if (!Array.isArray(options)) return null
 
-  const map = {}
+  const map = Object.create(null)
 
   // options 沿用下拉选项结构：'-' 为分隔线、带 is 的自定义组件项无映射文本，均跳过
   for (const item of options) {
@@ -39,7 +39,7 @@ function normalizeMappings (mappings) {
 
   if (!isObject(source)) return {}
 
-  const map = {}
+  const map = Object.create(null)
 
   for (const [key, value] of Object.entries(source)) {
     map[key] = isObject(value) ? value : { text: value }

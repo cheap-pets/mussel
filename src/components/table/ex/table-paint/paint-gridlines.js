@@ -1,5 +1,7 @@
 /** 分区 2 网格线（含合并区域分段） */
 import { viewportColX, viewportRowY, contentRightXOf, contentBottomYOf, isEmptyRange } from './paint-utils'
+import { hasBlankTail } from '../shared/viewport-geometry'
+import { regionsForRows } from '../spans/spans.js'
 
 // —— 分区 2：网格线（合并区域分段：内部行线/列线在区域包围盒区间内跳过）——
 
@@ -65,10 +67,10 @@ function paintSegmentedVLine (ctx, x, yFrom, yTo, intervals) {
     右侧列号索引（b ∈ (colFrom, colTo) 为区域内部分界）。上界取 cols.to + 1：
     列带重绘的画线范围含末列右缘线 b = cols.to，该线落在区域内部时同为内部线，
     须登记跳段——否则列带重绘走无 skips 分支整条补画，区域内部格线残留 */
-function colLineSkipIntervals (layout, spans, cols) {
+function colLineSkipIntervals (layout, spans, rows, cols) {
   const map = new Map()
 
-  for (const region of spans.regions) {
+  for (const region of regionsForRows(spans, rows.from, rows.to)) {
     if (region.colTo <= cols.from + 1 || region.colFrom >= cols.to) continue
 
     const y0 = viewportRowY(layout, region.rowFrom)
@@ -110,11 +112,11 @@ function paintRowGridlines (ctx, state, rows, W) {
 
 /** 列线：列右缘 1px，遇末列终止（同 .last-col）；空白区时末列右缘补画 1px；
     区域内部竖线在区域 y 区间内跳过 */
-function paintColGridlines (ctx, state, cols) {
+function paintColGridlines (ctx, state, rows, cols) {
   const { layout, spans } = state
   const n = layout.colWidths.length
-  const blankTail = layout.stickyWidth > (layout.contentWidth || 0)
-  const skipsByBoundary = spans ? colLineSkipIntervals(layout, spans, cols) : null
+  const blankTail = hasBlankTail(layout)
+  const skipsByBoundary = spans ? colLineSkipIntervals(layout, spans, rows, cols) : null
 
   // 列线下界截断：行高之和 < 容器高时止于末行底部视口 y（contentBottomYOf 共享
   // 式）；空表 0 行列线保留全高（rowCount > 0 门控）
@@ -154,5 +156,5 @@ export function paintGridlines (ctx, state, rows, cols, maxWidth) {
 
   if (isGridlineMode(mode, 'row')) paintRowGridlines(ctx, state, rows, rowLineW)
 
-  if (isGridlineMode(mode, 'column')) paintColGridlines(ctx, state, cols)
+  if (isGridlineMode(mode, 'column')) paintColGridlines(ctx, state, rows, cols)
 }

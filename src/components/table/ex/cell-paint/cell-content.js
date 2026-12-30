@@ -1,9 +1,10 @@
 /** 列准备与取值链：prepareColumn / resolveCellContent / 行数上限 */
 import { ensureFn } from '@/utils/type'
-import { resolveColumnType } from '../../column-types'
 import { createDisplayMapper } from '../../mappings'
 import { EnumColumn } from '../../column-types/enum'
+import { prepareColumnBase } from '../../column-prepare'
 import { readCellValue } from '../../utils'
+import { isCanvasOnlyType } from '../shared/column-meta'
 import { MAX_LINES_LIMIT } from '../shared/text-wrap'
 import { cellLineHeightOf } from './cell-text'
 
@@ -14,7 +15,6 @@ import { cellLineHeightOf } from './cell-text'
 // 模块隔离：不 import theme.js / layout.js，主题色与 colors 经 drawCell 的 theme
 // 快照参数传入。progress 分发见 createColumnRender，button 经 compile 产
 // canvasKind 同走 drawCanvasKindContent 分发
-const CANVAS_ONLY_TYPES = { progress: true }
 
 // —— 列准备（table.vue internalColumns 的 canvas 等价物，仅保留绘制所需字段） ——
 
@@ -66,19 +66,7 @@ function isPlainTextColumn (column, canvasOnlyKind) {
 }
 
 export function prepareColumn (column, { placeholder } = {}) {
-  const col = { ...column, _raw: column }
-
-  const type = resolveColumnType(column.type)
-
-  const { align = type.align } = column
-
-  col._align = align ?? 'left'
-  col._text = ensureFn(column.text)
-  col._value = ensureFn(column.value)
-
-  // title 列协议（tooltip 求值闭包，base/table.vue internalColumns 的 _title 同款；
-  // 原始字段经 {...column} 保留，resolveTooltipTarget 仅按 title === false 显式关闭门控）
-  col._title = ensureFn(column.title)
+  const { col, type } = prepareColumnBase(column)
 
   col._maxLines = column.maxLines != null ? clampLimit(column.maxLines, null) : null
   col._maxItems = clampLimit(column.maxItems ?? MAX_LINES_LIMIT, MAX_LINES_LIMIT)
@@ -89,9 +77,9 @@ export function prepareColumn (column, { placeholder } = {}) {
   col._autoRowSpan = column.autoRowSpan
   col._resolveMaxLines = resolveMaxLinesBuilder(column, col._maxLines)
 
-  const canvasOnlyKind = CANVAS_ONLY_TYPES[column.type] ? column.type : null
+  const canvasOnlyKind = isCanvasOnlyType(column.type) ? column.type : null
 
-  col._render = createColumnRender(column, type, canvasOnlyKind)
+  if (canvasOnlyKind) col._render = createColumnRender(column, type, canvasOnlyKind)
 
   col._mapText = !column.text && type === EnumColumn &&
     (column.mappings != null || column.options != null)

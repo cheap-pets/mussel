@@ -72,15 +72,13 @@ export function tokenize (text) {
   let index = 0
 
   while (index < source.length) {
-    const ch = source[index]
-
     const code = source.charCodeAt(index)
 
     if (isWhitespaceCode(code)) {
-      current += ch
+      current += source[index]
     } else if (isCjkCode(code)) {
       push()
-      tokens.push(ch)
+      tokens.push(source[index])
     } else {
       // 此前暂存的行首空白并入词首（current 在该点只可能是空串或纯空白累积，
       // 判首字符码点即可）
@@ -90,7 +88,8 @@ export function tokenize (text) {
         push()
       }
 
-      let word = current
+      const prefix = current
+      const wordStart = index
 
       current = ''
 
@@ -99,11 +98,10 @@ export function tokenize (text) {
 
         if (isWhitespaceCode(wcode) || isCjkCode(wcode)) break
 
-        word += source[index]
         index++
       }
 
-      tokens.push(word)
+      tokens.push(prefix + source.slice(wordStart, index))
       continue
     }
 
@@ -191,19 +189,20 @@ export function ellipsize ({ text, font, maxWidth, measure }) {
  */
 function splitOverflowLine (lines, current, font, maxWidth, measure) {
   while (measure(current, font) > maxWidth) {
-    let chunk = ''
+    let lo = 0
+    let hi = current.length - 1
 
-    while (current.length > 1 && measure(chunk + current[0], font) <= maxWidth) {
-      chunk += current[0]
-      current = current.slice(1)
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+
+      if (measure(current.slice(0, mid), font) <= maxWidth) lo = mid
+      else hi = mid - 1
     }
 
-    if (!chunk) {
-      chunk = current[0]
-      current = current.slice(1)
-    }
+    const cut = lo > 0 ? lo : 1
 
-    lines.push(chunk)
+    lines.push(current.slice(0, cut))
+    current = current.slice(cut)
   }
 
   return current
@@ -277,7 +276,11 @@ export function wrapLines ({ text, font, maxWidth, measure, cache, maxLines }) {
     ? txt + CACHE_SEPARATOR + font + CACHE_SEPARATOR + maxWidth + CACHE_SEPARATOR + (maxLines ?? Infinity)
     : null
 
-  if (key && cache.get(key) !== undefined) return cache.get(key)
+  if (key) {
+    const cached = cache.get(key)
+
+    if (cached !== undefined) return cached
+  }
 
   const result = computeWrap({ text, font, maxWidth, measure, maxLines })
 
@@ -315,4 +318,9 @@ export function createWrapCache (limit = WRAP_CACHE_LIMIT) {
       return cache.size
     }
   }
+}
+
+/** tooltip 全文串：逐项 String 化、过滤空串后 '；' 连接 */
+export function joinTooltipText (parts) {
+  return parts.map(part => String(part ?? '')).filter(part => part !== '').join('；')
 }

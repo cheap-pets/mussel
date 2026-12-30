@@ -77,7 +77,7 @@ function isCascadeBoundary (segStartByCol, autoCols, colIndex, row) {
   for (const earlier of autoCols) {
     if (earlier >= colIndex) break
 
-    if (segStartByCol.get(earlier) === row) return true
+    if (segStartByCol.get(earlier)?.has(row)) return true
   }
 
   return false
@@ -108,7 +108,14 @@ function advanceSegment (seg, key, row, segStartByCol, colIndex, close) {
   if (seg.openFrom < 0) {
     seg.openFrom = row
     seg.openKey = key
-    segStartByCol.set(colIndex, row)
+    let starts = segStartByCol.get(colIndex)
+
+    if (!starts) {
+      starts = new Set()
+      segStartByCol.set(colIndex, starts)
+    }
+
+    starts.add(row)
   }
 }
 
@@ -125,7 +132,7 @@ export function applyAutoRowSpan (spanCtx, index, occupied) {
   const levels = flatInfo?.levels
   const parentKeys = flatInfo?.parentKeys
 
-  // 各 autoRowSpan 列最近一次分段起点（级联切断判定源；close 后保留，段长 1 也成立）
+  // 各 autoRowSpan 列全部分段起点 Set（级联切断判定源；close 后保留，段长 1 也成立）
   const segStartByCol = new Map()
   const trueWarned = new Set()
 

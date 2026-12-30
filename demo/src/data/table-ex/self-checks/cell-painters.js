@@ -1303,7 +1303,7 @@ export const checks = [
       assert(lc.items.every(i => i.kind === 'link'), 'canvas 条目恒带 kind: link')
       assert(lc.items.every(i => i.link === true), 'link 列条目 link:true（列级 column.link，兼容壳顶层 link:true）')
       assertArray(lc.items.map(i => i.text), ['A', 'B', 'C'], '条目文本')
-      assert(lc.items.every(i => i.title === i.text), 'title:true 时 title = label')
+      assert(lc.items.every(i => i.title === undefined), 'canvas 通道不构造 title 字段（P0-2）')
       assertEqual(lc.items[0].color, 'danger', 'danger:true → color danger（兼容映射）')
       assertEqual(lc.items[1].disabled, true, 'disabled 平铺')
       assertEqual(lc.items[2].color, 'primary', '无 color 条目缺省 primary')
@@ -1321,13 +1321,13 @@ export const checks = [
       assertEqual(calls[0][1].record.id, 1, 'payload.record = 行记录')
       assert(calls[0][1].column === columnDef, 'payload.column = 原始列引用（compile 入参，_raw 回指）')
 
-      // link canvas dots：'...' 字面 + title join + onItemClick payload 值 '...'
+      // link canvas dots：'...' 字面 + onItemClick payload 值 '...'（canvas 通道不构造 title）
       const linkDots = LinkColumn.compile({ title: true, linkOption: { max: 2 } })(
         { record: {}, value: ['a', 'b', 'c'], emit: captureEmit }
       )
 
       assertEqual(linkDots.items[1].text, '...', 'canvas dots 条目 \'...\'')
-      assertEqual(linkDots.items[1].title, 'b\n\nc', 'canvas dots title = 截断条目 label join')
+      assertEqual(linkDots.items[1].title, undefined, 'canvas dots 不构造 title 字段（P0-2）')
 
       linkDots.items[1].onItemClick()
 
@@ -1512,7 +1512,7 @@ export const checks = [
       assert(canvasLink.items.every(i => i.link === true), '全 link 列条目 link:true（列级来源）')
       assertEqual(canvasLink.items[0].color, 'danger', 'link 列条目 color 查表名')
       assertEqual(canvasLink.items[1].color, 'primary', 'link 列无 color 条目缺省 primary')
-      assertEqual(canvasLink.items[0].title, '甲', 'title:true 生效')
+      assertEqual(canvasLink.items[0].title, undefined, 'canvas 通道不构造 title 字段（P0-2）')
 
       const canvasText = ListColumn.compile({ title: true })({
         record: {},
@@ -2263,11 +2263,11 @@ export const checks = [
       assertEqual(item.icon, icons.iconProbeSvg, '条目 icon = 注册表项原引用')
       assertEqual(item.color, 'danger', 'column.color 函数求值（色名平铺，绘制期查表）')
       assertEqual(item.size, 20, 'iconOption.size 归一生效')
-      assertEqual(item.title, null, 'canvas 产物 title 缺省 null')
+      assertEqual(item.title, undefined, 'canvas 产物不构造 title 字段（P0-2）')
 
       const titled = content(prepareColumn({ field: 'v', type: 'icon', title: true }), { v: 'iconProbeSvg' })
 
-      assertEqual(titled.items[0].title, 'iconProbeSvg', 'title: true → 条目 title = 注册名')
+      assertEqual(titled.items[0].title, undefined, 'canvas 产物即使 title: true 也不构造 title 字段（P0-2）')
       assertEqual(content(prepareColumn({ field: 'v', type: 'icon' }), { v: 'iconProbeSvg' }).items[0].size, 16, 'size 缺省 16（对齐 CHECK_SIZE）')
 
       // DOM 通道：svg 形态（mu-icon + text-{color} + innerHTML，不叠 cls）。

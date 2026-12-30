@@ -50,7 +50,6 @@ function canvasItemOf (entry, label, {
     kind: 'link',
     link: isLink,
     text: isDots ? '...' : label,
-    title: showTitle && label,
     color: entryColorOf(entry, isLink, columnColor),
     disabled: entryDisabledOf(entry, columnDisabled),
     onItemClick: () => emit('cell-item-click', { record, column: columnRef, item: isDots ? '...' : entry })
@@ -84,6 +83,8 @@ function domItemOf (entry, label, options) {
 }
 
 export const ListColumn = {
+  isEntry: true,
+  editable: false,
   compile: (column, dom = false) => {
     const getItems = ensureFn(column.listItems || defaultListItems)
     const { listOption = {} } = column
@@ -96,7 +97,7 @@ export const ListColumn = {
 
     const isLink = column.link === true
 
-    // payload column = 原始列引用（兼容壳派生对象与 canvas prepareColumn 产物同挂 _raw）
+    // payload column = 原始列引用（兼容壳 link.js 派生对象挂 _raw；双端 compile 入参恒为用户原始列）
     const columnRef = column._raw ?? column
 
     // canvas 产物附加计数通道（dom 不挂）：与渲染共享 getItems/normalizeEntries/
@@ -116,10 +117,12 @@ export const ListColumn = {
       const dotsIndex = max > 0 && entries.length > max ? max - 1 : null
       const shown = max ? entries.slice(0, max) : entries
 
-      // dots 条目 entry 置 null（payload 值 '...'，title = 被截断条目 join）
+      // dots 条目 entry 置 null（payload 值 '...'，仅 dom+showTitle 时计算被截断条目 join）
       const itemArgs = (entry, idx) => [
         idx === dotsIndex ? null : entry,
-        idx === dotsIndex ? labels.slice(idx).join('\n\n') : labels[idx]
+        idx === dotsIndex
+          ? (dom && showTitle ? labels.slice(idx).join('\n\n') : null)
+          : labels[idx]
       ]
 
       const options = { isLink, columnColor, columnDisabled, showTitle, columnRef, record, emit }
@@ -130,10 +133,13 @@ export const ListColumn = {
         }
       }
 
+      const _class = getItemClass(record)
+      const _style = getItemStyle(record)
+
       return {
         class: 'mu-table__list-cell',
         items: shown.map((entry, idx) =>
-          domItemOf(...itemArgs(entry, idx), { ...options, _class: getItemClass(record), _style: getItemStyle(record) })
+          domItemOf(...itemArgs(entry, idx), { ...options, _class, _style })
         )
       }
     }
@@ -144,13 +150,26 @@ export const ListColumn = {
 
         if (!Array.isArray(rawItems)) return 0
 
-        const { entries } = normalizeEntries(rawItems)
+        const cap = max > 0 && Number.isInteger(max) ? max : Infinity
+        let count = 0
 
-        if (!entries.length) return 0
+        for (const el of rawItems) {
+          const label = el != null && typeof el === 'object' ? el.label : el
 
-        const shown = max ? entries.slice(0, max) : entries
+          if (label == null || label === '') continue
 
-        return shown.length
+          count++
+
+          if (count >= cap) break
+        }
+
+        if (cap === Infinity && max) {
+          const n = Math.trunc(Number(max)) || 0
+
+          return n < 0 ? Math.max(0, count + n) : Math.min(count, n)
+        }
+
+        return count
       }
     }
 

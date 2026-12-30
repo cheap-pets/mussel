@@ -1,7 +1,7 @@
 /** table-ex 行几何策略：等高/变高双模式统一接口，table-paint / layout /
     interaction / editing 全部经几何接口取行坐标，不感知模式；含行高估高/精算
     算法（computeRowHeights/ensureRowMeasured） */
-import { estimateLineCount, wrapLines, cellFontOf } from '../shared/text-wrap'
+import { estimateLineCount, wrapLines, cellFontOf, MAX_LINES_LIMIT } from '../shared/text-wrap'
 import { CELL_PADDING_FALLBACK } from '../shared/constants'
 import { spanHeightRoleOf } from '../spans/spans'
 import { readCellValue } from '../../utils'
@@ -12,7 +12,7 @@ const ROW_HEIGHT_FALLBACK = 36
 const LINE_HEIGHT_FALLBACK = 18
 const FONT_SIZE_FALLBACK = 14
 
-const DEFAULT_MAX_ITEMS = 10
+const DEFAULT_MAX_ITEMS = MAX_LINES_LIMIT
 
 function clamp (value, min, max) {
   return Math.min(Math.max(value, min), max)
@@ -72,17 +72,14 @@ function linkItemCountOf (col, record, recordNumber, value, emit, maxItems) {
   return Math.min(count, maxItems)
 }
 
-// 图形列清单：估高行数恒 1、免 valueOf（tag/check/img/icon 横排、progress/
-// button 走 canvas 专属绘制，均单行垂直居中不折行）；不含条目列 link/list；
-// 数组值横排呈现恒 1 行，不参与变高模式判定
-const GRAPHIC_ITEM_TYPES = new Set(['tag', 'button', 'check', 'img', 'image', 'progress', 'icon'])
+import { isGraphicColumnType } from '../shared/column-meta'
 
 /** 列级估高描述表（循环前预计算）：isEntry = link/list 条目列；graphicItem =
     图形呈现列（估高行数恒 1，免 valueOf）；maxItems 仅条目列消费 */
 function estimateColumnDescOf (col) {
   const isEntry = isLinkColumn(col)
   const graphicItem =
-    !isEntry && typeof col.type === 'string' && GRAPHIC_ITEM_TYPES.has(col.type)
+    !isEntry && isGraphicColumnType(col.type)
 
   return { isEntry, graphicItem, maxItems: col._maxItems ?? DEFAULT_MAX_ITEMS }
 }
@@ -351,14 +348,28 @@ export function computeRowHeights ({
 
   for (let row = 0; row < list.length; row++) {
     const record = list[row]
+    const coveredRow = spans?.covered.get(row)
+    const anchorRow = spans?.anchors.get(row)
     let lines = 0
 
     for (let i = 0; i < cols.length; i++) {
       const col = columnAt(cols, i)
 
-      const spanRole = spans ? spanHeightRoleOf(spans, row, i) : null
+      let spanRole = null
 
-      if (spanRole === 'excluded') continue
+      if (coveredRow?.has(i)) {
+        continue
+      }
+
+      if (anchorRow) {
+        const region = anchorRow.get(i)
+
+        if (region) {
+          if (region.rowspan > 1) continue
+
+          spanRole = region
+        }
+      }
 
       const desc = descs[i]
       let count

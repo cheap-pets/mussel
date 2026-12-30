@@ -6,35 +6,37 @@ import { ListColumn } from './list'
 // 兼容映射：danger:true → color 'danger'，disabled 原样保留，link 对象既有
 // color 键顺势激活（caption 遗留键不再读取）
 
-function valueToLinks (record, value) {
-  if (value != null) {
-    return Array.isArray(value)
-      ? value.map(el => (el != null && typeof el === 'object' ? el : { label: el }))
-      : [{ label: value }]
+function normalizeLinkEntry (el) {
+  if (el != null && typeof el === 'object') {
+    return el.danger === true ? { ...el, color: el.color ?? 'danger' } : el
   }
+
+  return { label: el }
 }
 
 export const LinkColumn = {
+  isEntry: true,
+  editable: false,
   compile: (column, dom = false) => {
     const { linkOption = {} } = column
     const { max, danger, disabled, class: linkClass, style: linkStyle } = linkOption
 
-    const getLinks = ensureFn(column.links || valueToLinks)
+    const hasCustomLinks = column.links != null
+    const getLinks = hasCustomLinks ? ensureFn(column.links) : null
 
-    // 透传 (record, value)（缺省 valueToLinks 依赖 field 值）：danger 条目映射为
-    // 含 color 的派生对象并作为 payload，其余对象原引用保留、primitive 包 { label: el }
+    // 未传 column.links 时单遍完成值包装与 danger → color 映射
     const listItems = (record, value) => {
-      const links = getLinks(record, value)
+      if (hasCustomLinks) {
+        const links = getLinks(record, value)
 
-      if (!Array.isArray(links)) return links
+        return Array.isArray(links) ? links.map(normalizeLinkEntry) : links
+      }
 
-      return links.map(el => {
-        if (el != null && typeof el === 'object') {
-          return el.danger === true ? { ...el, color: el.color ?? 'danger' } : el
-        }
+      if (value == null) return
 
-        return { label: el }
-      })
+      const source = Array.isArray(value) ? value : [value]
+
+      return source.map(normalizeLinkEntry)
     }
 
     return ListColumn.compile({

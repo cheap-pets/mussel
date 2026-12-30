@@ -26,7 +26,7 @@
         </component>
       </template>
       <template v-else>
-        {{ cell.text ?? cell.col.placeholder }}
+        {{ cell.text ?? cell.col.placeholder ?? placeholder }}
       </template>
     </td>
   </tr>
@@ -34,6 +34,7 @@
 
 <script setup>
   import { computed, inject } from 'vue'
+  import { readCellValue } from '../utils'
 
   const props = defineProps({
     columns: Array,
@@ -42,7 +43,7 @@
     recordNumber: Number
   })
 
-  const { setHoverIndicator, onCellClick, emit } = inject('table')
+  const { setHoverIndicator, onCellClick, emit, placeholder } = inject('table')
 
   const cells = computed(() => {
     const { record, recordNumber } = props
@@ -58,8 +59,7 @@
       }
 
       if (text == null) {
-        const value =
-          col._value(record) ?? (col.field ? record[col.field] : undefined)
+        const value = readCellValue(col, record)
 
         // emit 为表格壳 emit 的透传（inject 'table'），列类型渲染产物借此触发 update:cell-value 等表格事件
         const { class: rClass, style: rStyle, ...params } =

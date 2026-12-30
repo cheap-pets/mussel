@@ -15,9 +15,11 @@
  *   recomputeViewWindows（本模块回填）; rowGeometry.currentGeometry /
  *   resolveForRelayout / remeasureVisibleRows / invalidateMeasureCache（壳注入控制器）
  */
-import { ref, watch } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import { throttle } from 'throttle-debounce'
 
+import { ROW_HEIGHT_FALLBACK } from '../shared/constants'
+import { contentRightXOf } from '../shared/viewport-geometry'
 import { computeViewCols, computeViewRows, relayout as computeLayout } from '../geometry/layout'
 import { createFrameScheduler } from '../interaction/schedulers'
 
@@ -32,6 +34,29 @@ export function useRelayout (host) {
   const yScrolled = ref(false)
   const yScrolledEnd = ref(false)
   const yOverflowed = ref(false)
+  const layoutSize = shallowRef(null)
+
+  function syncLayoutSize (next) {
+    const size = {
+      stickyWidth: next.stickyWidth,
+      stickyHeight: next.stickyHeight,
+      spacerWidth: next.spacerWidth,
+      spacerHeight: next.spacerHeight,
+      headerShadowWidth: Math.min(next.stickyWidth, contentRightXOf(next))
+    }
+    const prev = layoutSize.value
+
+    if (
+      prev &&
+      prev.stickyWidth === size.stickyWidth &&
+      prev.stickyHeight === size.stickyHeight &&
+      prev.spacerWidth === size.spacerWidth &&
+      prev.spacerHeight === size.spacerHeight &&
+      prev.headerShadowWidth === size.headerShadowWidth
+    ) return
+
+    layoutSize.value = size
+  }
 
   function syncCanvasSize (cssWidth, cssHeight) {
     const canvas = host.canvasEl.value
@@ -74,8 +99,8 @@ export function useRelayout (host) {
       fixedLeftColumns: props.fixedLeftColumns ?? 0,
 
       // 探针读取失败（变量未定义）时回退 table.scss 镜像缺省（兜底在消费方）
-      rowHeight: snapshot.rowHeight || 36,
-      headHeight: snapshot.headHeight || 36,
+      rowHeight: snapshot.rowHeight || ROW_HEIGHT_FALLBACK,
+      headHeight: snapshot.headHeight || ROW_HEIGHT_FALLBACK,
       scrollTop: el.scrollTop,
       scrollLeft: el.scrollLeft,
       widthOverrides: host.widthOverrides
@@ -91,6 +116,7 @@ export function useRelayout (host) {
     if (rebuild) next = computeLayout({ ...base, rowGeometry: geometry })
 
     host.layout.value = next
+    syncLayoutSize(next)
 
     yOverflowed.value = next.contentHeight > next.stickyHeight + 0.5
     yScrolled.value = next.scrollTop > 0.5
@@ -112,6 +138,26 @@ export function useRelayout (host) {
     host.setLastRelayout({ elapsed: performance.now() - startedAt, scanCount, rebuild })
   }
 
+  /** 锚定重排：仅在 shift !== 0 改写 scrollTop 后补跑窗口重算与重绘（relayout 末尾已跑过一遍） */
+  function runAnchoredRelayout ({ shiftOf, remeasureOnShift = false }) {
+    const el = host.getScrollEl()
+
+    relayoutAndRedraw()
+
+    if (!el || !host.getLayout()) return
+
+    const shift = shiftOf?.(host.getLayout()) || 0
+
+    if (!shift) return
+
+    el.scrollTop += shift
+
+    if (remeasureOnShift) host.rowGeometry.remeasureVisibleRows()
+
+    recomputeViewWindows()
+    host.redraw()
+  }
+
   // 滚动路径不重跑 solveWidths：直接以现有 colLefts 重算可视窗口
   function recomputeViewWindows () {
     const el = host.scrollEl.value
@@ -121,22 +167,33 @@ export function useRelayout (host) {
 
     const scrollTop = el.scrollTop
     const scrollLeft = el.scrollLeft
+    const viewRows = computeViewRows({
+      scrollTop,
+      viewH: cur.viewH,
+      rowGeometry: cur.rowGeometry
+    })
+    const viewCols = computeViewCols({
+      scrollLeft,
+      viewW: cur.viewW,
+      colLefts: cur.colLefts,
+      fixedLeftColumns: cur.fixedCount
+    })
+
+    if (
+      scrollTop === cur.scrollTop &&
+      scrollLeft === cur.scrollLeft &&
+      viewRows.start === cur.viewRows.start &&
+      viewRows.end === cur.viewRows.end &&
+      viewCols.start === cur.viewCols.start &&
+      viewCols.end === cur.viewCols.end
+    ) return
 
     host.layout.value = {
       ...cur,
       scrollTop,
       scrollLeft,
-      viewRows: computeViewRows({
-        scrollTop,
-        viewH: cur.viewH,
-        rowGeometry: cur.rowGeometry
-      }),
-      viewCols: computeViewCols({
-        scrollLeft,
-        viewW: cur.viewW,
-        colLefts: cur.colLefts,
-        fixedLeftColumns: cur.fixedCount
-      })
+      viewRows,
+      viewCols
     }
   }
 
@@ -230,10 +287,12 @@ export function useRelayout (host) {
 
   return {
     relayoutAndRedraw,
+    runAnchoredRelayout,
     recomputeViewWindows,
     onScroll,
     onResize,
     scrollFrame,
+    layoutSize,
     yScrolled,
     yScrolledEnd,
     yOverflowed

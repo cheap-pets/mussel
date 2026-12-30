@@ -4,6 +4,7 @@
 > 用途：agent 检索与分析的结构底图。代码重构后须同步更新本文件。
 > 同步：2026-11-08 工作区改名 edit-button → cell-button（事件 cell-button-click、配置键 cellButton）并加编辑格门控；相关文件名与符号已更新。
 > 同步：2026-11-18 缺陷修复批次（`agent-docs/plans/20261118-table-fixes/`）：isCappedDotsItem 加 `kind === 'link'` 门控、resolveEditorProps 收敛外部传入 editorType 单次求值、column-resize 补 pointercancel（cancel≈up）、取值链与 orderBy 解析收敛至 `../utils.js`（readCellValue / parseOrderBy）；tag 溢出 +n pill 行为见知识库专条。
+> 同步：2026-12-30 联合重构（`agent-docs/plans/20261229-table-refactor/02-design.md` 1a/1b/2/3）：新增 `../props.js`（13 个共用 props）、`../column-prepare.js`（`prepareColumnBase`，`type.compile` 恒传原始列）、`shared/column-meta.js`（含 `progress` 统一元信息）、`shared/viewport-geometry.js`（`viewportColX`/`viewportRowY`/`contentRightXOf`/`hasBlankTail`）；`../utils.js` 补 `sortDirectionOf`/`isCheckHeaderColumn`；`isPointInRect` 下沉 `shared/cell-identity.js`、`joinTooltipText` 下沉 `shared/text-wrap.js`；`painter` 抽 `paintClippedPipeline`、`paint-body` 合并 `paintBodyRow`/`paintBodyRowSpans`、`use-relayout` 抽 `runAnchoredRelayout` 与 `layoutSize`、`use-tree-rows` 移除 setup 期空 `relayout` immediate watch。
 
 ## 1. 分层模型
 
@@ -15,8 +16,8 @@
 | L1 编排 | `composables/`（10 文件） | 功能纵切：树/tooltip/点击/选中/指针/列宽/绘制状态/relayout/实例/API；注册全部 watch 与生命周期 | L2/L3/L4 + 外部 tooltip-core |
 | L2 管线与控制器 | `table-paint/painter.js`、`geometry/row-geometry-controller.js`、`editing/editor.js` | 有状态闭包工厂：rAF 合帧绘制调度、行高双模式几何、编辑状态机 | L3/L4 |
 | L3 领域纯函数 | `table-paint/`（body/gridlines/header/overlay/utils）、`geometry/`（layout/row-geometry）、`interaction/`（6 文件：hit-test/click-resolve/resize-resolve/cell-button/cell-selection/schedulers）、`spans/`（合并索引）、`cell-paint/`（取值与绘制分发）、`editing/`（editor-geometry/editor-resolve 纯函数） | 单向数据变换：画分区、算几何、判命中、建索引、解析单元格内容/编辑盒几何与规整 | L4 + column-types/mappings |
-| L4 共享原语 | `shared/`（constants/text-wrap/theme/tree/cell-identity）、`geometry/fenwick.js` | 常量、文本测量/折行、主题观察、树平铺、格身份/行序号、BIT | 无（text-wrap→constants 一条 L4 内边，其余零内部依赖） |
-| 外部对接 | `../column-types/`（16 类型双通道 compile）、`../mappings`、`../utils.js`（readCellValue 取值链 / parseOrderBy 解析，2026-11-18 收敛）、`@/icons`、`form/index.js` | 列类型协议、映射、共享取值与排序解析、图标、编辑器表单组件 | — |
+| L4 共享原语 | `shared/`（constants/text-wrap/theme/tree/cell-identity/column-meta/viewport-geometry）、`geometry/fenwick.js` | 常量、文本测量/折行/tooltip 拼接、主题观察、树平铺、格身份/行序号/点矩形命中、列类型元信息（含 `progress`）、视口几何换算、BIT | `text-wrap→constants`；`column-meta→../column-types/`；其余零内部依赖 |
+| 外部对接 | `../column-types/`（16 类型双通道 compile + `shared.js`）、`../mappings`、`../utils.js`（readCellValue/parseOrderBy/sortDirectionOf/isCheckHeaderColumn，零依赖）、`../column-prepare.js`、`../props.js`、`@/icons`、`form/index.js` | 列类型协议、映射、共享取值与排序/表头判定、列准备基础、共用 props、图标、编辑器表单组件 | — |
 
 环依赖 NONE；跨目录边见 §6.3（paint/interaction 层直引 editing 纯函数模块 editor-geometry，非反向边）。
 
@@ -44,7 +45,7 @@ graph TD
     EGEO[editing/ editor-geometry+editor-resolve]
   end
   subgraph L4["L4 原语"]
-    SHARED[shared/ 5 文件]
+    SHARED[shared/ 7 文件]
   end
   CTYPES[column-types/ 16 类型]
   MAP[mappings.js]
@@ -62,7 +63,7 @@ graph TD
   EGEO -.->|editor-resolve| MAP & FORM[form/index.js]
   CELL --> CTYPES & MAP & SHARED
   SPANS --> SHARED
-  SHARED --> ∅
+  SHARED -.->|column-meta| CTYPES
 ```
 
 虚线 = 跨出 ex/ 的外部依赖。`spans` 与 `cell-paint` 被多文件消费（横切，§6.1）；INTER 内部：click-resolve → hit-test（isTreeArrowSlot 唯一跨文件私有依赖）。
@@ -74,7 +75,7 @@ graph TD
 | 步 | 调用 | 返回并入方式 | 时序约束 |
 |---|---|---|---|
 | 1 | `useCellTooltip(host)` | Object.assign | 须先于 useTreeRows（immediate tree watch 运行时链依赖 hideCellTooltip） |
-| 2 | `useTreeRows(host)` | Object.assign | immediate watch setup 期调 `host.relayout()` 空实现（前向槽） |
+| 2 | `useTreeRows(host)` | Object.assign | setup 期显式调 `resolveInitialExpansion()`（不再经 immediate watch 触发空 `host.relayout()`） |
 | 3 | `spans = computed(buildSpans)` | `host.spans` 直挂 | 依赖步骤 2 的 displayRows/wiredColumns |
 | 4 | `createRowGeometryController({…14 getter})` | `host.rowGeometry` 直挂 | relayout 回调转发 `host.relayout()` |
 | 5 | `useColumnResize(host)` | Object.assign | host.invalidate 此步未赋值，仅运行时触达 |
@@ -83,7 +84,7 @@ graph TD
 | 8 | `useCellClick(host)` | Object.assign | — |
 | 9 | `usePointer(host)` | Object.assign | — |
 | 9.5 | `useCellSelect(host)` | Object.assign | 清除 watch 须先于步骤 10 合并 watch flush（pre watcher 按创建 id 排序） |
-| 10 | `useRelayout(host)` | Object.assign + 覆盖 `host.relayout` | 末尾覆盖前向槽 |
+| 10 | `useRelayout(host)` | Object.assign + 覆盖 `host.relayout` | 末尾覆盖前向槽；另提供 `runAnchoredRelayout` 与滚动期不变尺寸 `layoutSize` |
 | 11 | `useTableInstances(host)` | Object.assign | onMounted 创建 painter/measure/wrapCache/themeWatcher |
 | 12 | `useTableApi(host)` | Object.assign | — |
 
@@ -116,18 +117,16 @@ usePaintState.redraw()                        [composables]
    └─ paint(ctx, state, region)               DPR transform + 计时
       ├─ beginSpanFrame(state.spans)          [paint-body] 模块级单例 spanKeepRows
       ├─ 整幅: paintFull
-      │  ├─ ① paintCellRange                  [paint-body] rowsOf→rowGeometry.heightAt
-      │  │     ├─ spans=null: paintBodyRow(10 参)
-      │  │     └─ spans≠null: paintBodyRowSpans(10 参) + paintSpanRegions(两遍式)
-      │  │     └─ drawCellClipped(12 参) → cell-painters.drawCell(ctx, {19 字段})
+      │  ├─ ① paintCellRange                  [paint-body] 预计算可视列 + y 累加 + 统一 paintBodyRow（spans 非 null 时追加 paintSpanRegions 两遍式）
+      │  │     └─ drawCellClipped → cell-painters.drawCell(ctx, {19 字段})
       │  │        └─ resolveCellContent(col,{record,recordNumber,emit})  [cell-content]
       │  │           └─ col._render({record,value,emit})                [column-types compile 产物]
-      │  ├─ ② paintGridlines                  [paint-gridlines] 分段跳线(spans.rowRegions/regions)
+      │  ├─ ② paintGridlines                  [paint-gridlines] 分段跳线(spans.rowRegions / regionsForRows)
       │  ├─ ③ paintFixedArea                  [paint-body] 不透明底 + 递归 ①② (固定列区间)
-      │  ├─ ④ paintHeader                     [paint-header] check/文本/排序图标/列线
-	      │  └─ ⑤ paintOverlay                    [paint-overlay] hover/编辑描边/选中格/树箭头/格按钮/调宽参考线
-	      │        └─ 描边单一事实源（B5 提取）: cellFrameOf（矩形链 regionAt→spanRectOf→editorRectOf）+ strokeBodyFrame（表体区裁剪描边块）
-      ├─ 脏区: paintRegion                     5 形状 {header|rows|cols|cell|colFrom} 各自 clip+erase 后跑 ①②③⑤
+      │  ├─ ④ paintHeader                     [paint-header] forEachHeaderPartition（check/文本/排序图标/列线）
+      │  └─ ⑤ paintOverlay                    [paint-overlay] hover/编辑描边/选中格/树箭头/格按钮/调宽参考线
+      │        └─ 描边单一事实源（B5 提取）: cellFrameOf（矩形链 regionAt→spanRectOf→editorRectOf）+ strokeBodyFrame（表体区裁剪描边块）
+      ├─ 脏区: paintRegion                     5 形状 {header|rows|cols|cell|colFrom} 经 paintClippedPipeline（固定区按 x0 < fixedWidth 按需重绘）
       └─ endSpanFrame(state.itemHits, viewRows)  裁剪 itemHits + 复位单例
 ```
 
@@ -191,8 +190,8 @@ click 可编辑格 → openEditorAt [use-cell-click]
 ```
 click 树箭头槽 → resolveTreeToggle → applyTreeToggle [use-tree-rows]
   锚定捕获(offsetToRow+topAt) → commit(编辑) → toggleKey(shared/tree) → emit
-  → relayoutAndRedraw → 锚定补偿回写 scrollTop → recomputeViewWindows → redraw
-（onThemeChange [use-table-instances] 含同构锚定补偿代码）
+  → runAnchoredRelayout [use-relayout]（relayoutAndRedraw → 仅 shift ≠ 0 时回写 scrollTop 并补跑 recomputeViewWindows + redraw）
+（onThemeChange [use-table-instances] 同走 runAnchoredRelayout，remeasureOnShift: true）
 ```
 
 ## 5. 核心数据对象
@@ -215,7 +214,7 @@ click 树箭头槽 → resolveTreeToggle → applyTreeToggle [use-tree-rows]
 ### 6.1 横切枢纽
 - `spans/*`：被 8+ 文件消费（composables×3、table-paint×3、geometry×1、interaction×1、editing 间接经壳）。
 - `cell-paint/cell-painters.js`：绘制适配聚合入口（drawCell 单入口分发 7 个子 painter 文件；已无 re-export）。
-- `table-paint/paint-utils.js`：绘制层叶子，几何换算汇聚点（viewportColX/RowY/cellRectAt/contentRightXOf；cellRectAt 唯一事实源，消费方直引）。
+- `table-paint/paint-utils.js`：绘制层叶子，几何换算汇聚点（`viewportColX`/`viewportRowY`/`contentRightXOf` 自 `shared/viewport-geometry.js` 转口；`cellRectAt` 唯一事实源）。
 - `interaction/`：决策纯函数按域分居——hit-test（命中/光标/按下/tooltip 门控）、click-resolve（click 七分支）、resize-resolve（调宽 clamp），composables 4 个文件消费（use-pointer/use-cell-click/use-column-resize/use-cell-tooltip）。
 
 ### 6.2 命名成对但内容分居（检索约定）
@@ -237,7 +236,7 @@ click 树箭头槽 → resolveTreeToggle → applyTreeToggle [use-tree-rows]
 - 模块级缓存：`textAnchorCache`（cell-text）、`imageCache`（icon-image，上限 200）、`measureCached`（paint-header，进程级跨实例共享）、`glyphStates` WeakMap + 常驻隐藏解析容器（glyph-resolve）。
 - spans 构建顺序协议：applySpanMethod 先跑写 `takenOver`，applyAutoRowSpan 后跑读。
 
-### 6.5 已知潜在缺陷（分析时注意）
-- paintBodyRow/Spans 背景带：近同构重复（未收敛）。
+### 6.5 已收敛项（分析时参考）
+- 已收敛（2026-12-30 联合重构）：`paintBodyRow`/`paintBodyRowSpans` 合并；`painter` 4 处脏区管线 → `paintClippedPipeline`；`viewportColX`/`viewportRowY`/`contentRightXOf`/`hasBlankTail` → `shared/viewport-geometry.js`；`isPointInRect` → `shared/cell-identity.js`；`joinTooltipText` → `shared/text-wrap.js`；`sortDirectionOf`/`isCheckHeaderColumn` → `../utils.js`；列准备基础 → `../column-prepare.js`；共用 13 props → `../props.js`；列类型静态元信息（含 `progress`）→ `shared/column-meta.js`；`applyTreeToggle`/`onThemeChange` → `runAnchoredRelayout`。
 - 已收敛（2026-11-07 结构重构 B5/B6）：paint-overlay 描边三函数 → cellFrameOf/strokeBodyFrame；controller 内联锚定块 → syncAnchoredLayout；isSameCell/Hover → shared/cell-identity.js isSamePoint 单一事实源（isSameHoverItem 五字段语义不同，保留独立）；hitTest JSDoc 已列全 12 字段。
 - 已修复（2026-11-18 批次）：isCappedDotsItem tag 列 dots 误判（`kind === 'link'` 门控）；resolveEditorProps 双口径（外部传入 editorType，record 不再 undefined）；column-resize pointercancel 缺失（cancel≈up 提交，对齐 resize-shared）；fenwick.rebuild 变长失配（同步重算 n/power，TODO 已消除）。

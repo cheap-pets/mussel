@@ -11,15 +11,8 @@
 import { colAt, findResizeColumn, rowAt } from '../geometry/layout'
 import { expandableAt } from '../shared/tree'
 import { TREE_INDENT, CELL_PADDING_FALLBACK } from '../shared/constants'
-
-/** 列区右缘视口 x（scrollLeft=0 且总宽 < 视口宽时，右侧有格线的行背景空白延伸区） */
-function contentRightEdgeX (colLefts, colWidths, scrollLeft) {
-  const n = colLefts.length
-
-  if (!n) return 0
-
-  return colLefts[n - 1] + (colWidths[n - 1] || 0) - scrollLeft
-}
+import { isPointInRect } from '../shared/cell-identity'
+import { contentRightXOf } from '../shared/viewport-geometry'
 
 /**
  * 命中检测：指针坐标 → 表头/行列/调宽手柄。调宽手柄仅在表头区检测，
@@ -76,7 +69,12 @@ export function hitTest ({
     : null
 
   const beyondCols = !isHeader && rowIndex >= 0 && colIndex < 0 &&
-    x >= contentRightEdgeX(colLefts ?? [], colWidths ?? [], scrollLeft)
+    x >= contentRightXOf({
+      colLefts: colLefts ?? [],
+      colWidths: colWidths ?? [],
+      scrollLeft,
+      fixedCount: fixedLeftColumns
+    })
 
   return { isHeader, colIndex, rowIndex, resizeCol, x, y, cellX, beyondCols }
 }
@@ -165,11 +163,6 @@ export function isEditingCell (editingCell, hit) {
   return Boolean(editingCell) &&
     editingCell.row === hit.rowIndex &&
     editingCell.col === hit.colIndex
-}
-
-/** 矩形命中判定（click-resolve.isItemRectHit 同式；两模块互 import 成环，就近镜像） */
-function isPointInRect (x, y, rect) {
-  return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
 }
 
 /** +n 汇聚 pill 命中：该格 tag-overflow 矩形含指针且携带非空 title（空 title =

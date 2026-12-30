@@ -139,18 +139,40 @@ export function usePointer (host) {
     ]
   }
 
+  function regionKeyOf (region) {
+    if (region.rows) return `r:${region.rows[0]},${region.rows[1]}`
+    if (region.cols) return `c:${region.cols[0]},${region.cols[1]}`
+    if (region.cell) return `g:${region.cell.row},${region.cell.col}`
+    if (region.header) return 'h'
+    if (region.colFrom != null) return `f:${region.colFrom}`
+
+    return ''
+  }
+
+  function flushDirtyRegions (regions) {
+    if (!regions.length) return
+
+    const seen = new Set()
+
+    for (const region of regions) {
+      const key = regionKeyOf(region)
+
+      if (seen.has(key)) continue
+
+      seen.add(key)
+      host.invalidate(region)
+    }
+  }
+
   function updateHover (hit) {
     const next = hoverCellOf(hit)
     const prev = host.hover.value
 
-    if (isSamePoint(prev, next)) return
+    if (isSamePoint(prev, next)) return []
 
     host.hover.value = next
-    host.syncPaintState()
 
-    // hover 变化仅脏带重绘：行带/列带/单格。prev/next 同行（同行内横移、
-    // row/cross 模式）或同列时脏带完全重合，按行列号去重后各区域至多一次同步应用
-    for (const region of hoverRegions(prev, next, props.hoverMode || 'row', host.spans.value)) host.invalidate(region)
+    return hoverRegions(prev, next, props.hoverMode || 'row', host.spans.value)
   }
 
   // 条目身份比较（row/col/kind/index/disabled 五字段），语义异于 isSamePoint 的格身份，不可互换
@@ -190,54 +212,40 @@ export function usePointer (host) {
       ? null
       : resolveItemClick({ hit, itemHits: host.paintState.itemHits })
 
-    if (isSameHoverItem(prev, next)) return
+    if (isSameHoverItem(prev, next)) return []
 
     host.hoverItem.value = next
     host.paintState.hoverItem = next
 
-    for (const cell of hoverItemCells(prev, next)) host.invalidate({ cell })
+    return hoverItemCells(prev, next).map(cell => ({ cell }))
   }
 
-  /** 格按钮悬停态（两态色）：isCellButtonHit 与光标 pointer 判定同口径求值，
-    指针落在按钮区矩形内 → { row, col } 锚格坐标；变化时对 prev/next 格逐格失效
-    （按钮色随态重绘，同格内进出按钮区不触发 hover 变化须由此驱动）；
-    hoverMode none 恒 null（与格按钮绘制同受总开关抑制） */
-  function updateCellButtonHover (hit) {
+  /** 格按钮悬停态（两态色）：cellButtonHit 由顶层 onPointerMove 单次求值下传；
+      hoverMode none 恒 null（与格按钮绘制同受总开关抑制） */
+  function updateCellButtonHover (hit, cellButtonHit) {
     const prev = host.cellButtonHover.value
+    const next = hit && !hit.isHeader && props.hoverMode !== 'none' && cellButtonHit
+      ? { row: hit.rowIndex, col: hit.colIndex }
+      : null
 
-    let next = null
-
-    if (hit && !hit.isHeader && props.hoverMode !== 'none') {
-      const col = hit.colIndex >= 0 ? host.wiredColumns.value[hit.colIndex] : null
-
-      if (
-        isCellButtonHit(hit, col, {
-          layout: host.layout.value,
-          spans: host.spans.value,
-          snapshot: host.getThemeWatcher()?.snapshot,
-          editingCell: host.getEditingCellRef()
-        })
-      ) {
-        next = { row: hit.rowIndex, col: hit.colIndex }
-      }
-    }
-
-    if (isSamePoint(prev, next)) return
+    if (isSamePoint(prev, next)) return []
 
     host.cellButtonHover.value = next
     host.paintState.cellButtonHover = next
 
-    for (const cell of [prev, next]) {
-      if (cell) host.invalidate({ cell })
-    }
+    const regions = []
+
+    if (prev) regions.push({ cell: prev })
+    if (next) regions.push({ cell: next })
+
+    return regions
   }
 
   /** 光标覆盖：resolveCursor 结果之后追加判定，仅覆盖表体 text/default——条目
       （link/button 且非禁用）与格按钮区为 pointer；link 条目以 item.link !==
-      false 门控（list 非 link 列条目无指针反馈，列级语义，与 isLinkEntryHovered
-      同谓词）；col-resize 手柄与表头 pointer 不覆盖；编辑中格按钮不绘制亦无
-      pointer 反馈（editingCell 门控，A3） */
-  function applyItemCursor (hit) {
+      false 门控；col-resize 手柄与表头 pointer 不覆盖；cellButtonHit 不受
+      hoverMode === 'none' 门控 */
+  function applyItemCursor (hit, cellButtonHit) {
     if (hit.resizeCol >= 0 || hit.isHeader) return
 
     const item = host.hoverItem.value
@@ -249,18 +257,7 @@ export function usePointer (host) {
       return
     }
 
-    const col = hit.colIndex >= 0 ? host.wiredColumns.value[hit.colIndex] : null
-
-    if (
-      isCellButtonHit(hit, col, {
-        layout: host.layout.value,
-        spans: host.spans.value,
-        snapshot: host.getThemeWatcher()?.snapshot,
-        editingCell: host.getEditingCellRef()
-      })
-    ) {
-      host.cursor.value = 'pointer'
-    }
+    if (cellButtonHit) host.cursor.value = 'pointer'
   }
 
   function onPointerMove (event) {
@@ -268,28 +265,45 @@ export function usePointer (host) {
 
     if (!result) return
 
+    const hit = result.hit
+    const col = hit.colIndex >= 0 ? host.wiredColumns.value[hit.colIndex] : null
+    const cellButtonHit = !hit.isHeader && hit.resizeCol < 0 && isCellButtonHit(hit, col, {
+      layout: host.layout.value,
+      spans: host.spans.value,
+      snapshot: host.getThemeWatcher()?.snapshot,
+      editingCell: host.getEditingCellRef()
+    })
+
     // hover 感知：context 提供树槽 pointer 与可编辑格 text 判定
-    host.cursor.value = resolveCursor(result.hit, host.wiredColumns.value, {
+    host.cursor.value = resolveCursor(hit, host.wiredColumns.value, {
       flatInfo: host.flatRows.value,
       editable: props.editable,
       isCellEditableFn: host.cellEditableOf
     })
 
-    updateHoverItem(result.hit)
-    updateHover(result.hit)
-    updateCellButtonHover(result.hit)
+    const dirty = [
+      ...updateHoverItem(hit),
+      ...updateHover(hit),
+      ...updateCellButtonHover(hit, cellButtonHit)
+    ]
 
-    applyItemCursor(result.hit)
+    flushDirtyRegions(dirty)
+    applyItemCursor(hit, cellButtonHit)
 
     // tooltip 调度（title 列协议）：格身份去重 + TOOLTIP_SHOW_DELAY 延迟，move 内不求值内容
-    if (host.isTooltipEnabled()) host.scheduleCellTooltip(result.hit)
+    if (host.isTooltipEnabled()) host.scheduleCellTooltip(hit)
   }
 
   function onPointerLeave () {
     host.cursor.value = 'default'
-    updateHoverItem(null)
-    updateHover(null)
-    updateCellButtonHover(null)
+
+    const dirty = [
+      ...updateHoverItem(null),
+      ...updateHover(null),
+      ...updateCellButtonHover(null, false)
+    ]
+
+    flushDirtyRegions(dirty)
 
     // tooltip：清调度与去重键；面板仍归属本组件锚点时延迟收起（isAnchorIn
     // 守卫，不误杀他组件 tooltip）

@@ -128,22 +128,22 @@ export function useTableApi (host) {
   // 旧/新选中行两条横带（合并区域由 painter 脏区扩展到区域包围盒，覆盖行底色随动）；
   // 覆盖行 key 被受控选中 → 区域无选中反馈，dev 警告一次
   watch(host.selectedKey, (newValue, oldValue) => {
-    for (const key of new Set([oldValue, newValue])) {
-      const row = findRowByKey(key)
+    const newRow = findRowByKey(newValue)
 
-      if (row >= 0) host.invalidateRow(row)
+    if (newRow >= 0) host.invalidateRow(newRow)
+
+    if (oldValue !== newValue) {
+      const oldRow = findRowByKey(oldValue)
+
+      if (oldRow >= 0 && oldRow !== newRow) host.invalidateRow(oldRow)
     }
 
-    if (newValue != null && host.spans.value) {
-      const row = findRowByKey(newValue)
-
+    if (newRow >= 0 && host.spans.value?.covered.has(newRow)) {
       // covered 顶层键存在即该行在至少一列被区域覆盖（区域内无选中反馈）
-      if (row >= 0 && host.spans.value.covered.has(row)) {
-        warn({
-          component: 'table-ex',
-          message: `选中 key "${String(newValue)}" 落在合并区域的覆盖行上，该区域无选中反馈（选中仅可由锚行表达）`
-        })
-      }
+      warn({
+        component: 'table-ex',
+        message: `选中 key "${String(newValue)}" 落在合并区域的覆盖行上，该区域无选中反馈（选中仅可由锚行表达）`
+      })
     }
   })
 

@@ -16,7 +16,7 @@
     { cell } 单格 / { header: true } 表头整幅 / { colFrom } 自该列至画布右端竖带 +
     表头（左界取列左缘：列宽变化影响该列截断与右侧所有列位置，防加宽残影） */
 import { endSpanFrame, paintCellRange, paintFixedArea } from './paint-body.js'
-import { paintGridlines } from './paint-gridlines.js'
+import { isGridlineMode, paintGridlines } from './paint-gridlines.js'
 import { paintHeader } from './paint-header.js'
 import { paintOverlay } from './paint-overlay.js'
 import {
@@ -52,6 +52,19 @@ function paintHeaderPass (ctx, state) {
   })
 }
 
+/** 脏区裁剪管线：clip + 擦除 + body/grid/fixed(按需)/overlay */
+function paintClippedPipeline (ctx, state, rect, rows, cols, fixedRows, fixedNeeded) {
+  const { layout } = state
+
+  withClip(ctx, rect, () => {
+    eraseClipRegion(ctx, rect)
+    paintCellRange(ctx, state, rows, cols, layout.stickyWidth)
+    paintGridlines(ctx, state, rows, cols, layout.stickyWidth)
+    if (fixedNeeded) paintFixedArea(ctx, state, fixedRows)
+    paintOverlay(ctx, state)
+  })
+}
+
 /** 行横带：clip 纵向收敛到行带（y 不越过表头下缘），走 body/grid/fixed/overlay 完整管线 */
 function paintRowBand (ctx, state, range) {
   const { layout } = state
@@ -66,14 +79,9 @@ function paintRowBand (ctx, state, range) {
   if (y1 <= y0) return null
 
   const rect = [0, y0, layout.stickyWidth, y1 - y0]
+  const rows = { from, to }
 
-  withClip(ctx, rect, () => {
-    eraseClipRegion(ctx, rect)
-    paintCellRange(ctx, state, { from, to }, viewColsRange(layout), layout.stickyWidth)
-    paintGridlines(ctx, state, { from, to }, viewColsRange(layout), layout.stickyWidth)
-    paintFixedArea(ctx, state, { from, to })
-    paintOverlay(ctx, state)
-  })
+  paintClippedPipeline(ctx, state, rect, rows, viewColsRange(layout), rows, layout.fixedWidth > 0)
 
   return {
     rowStart: from,
@@ -84,7 +92,7 @@ function paintRowBand (ctx, state, range) {
   }
 }
 
-/** 列竖带：clip 横向收敛到列带（表头下缘以下），固定区随管线整体重绘防分界残影 */
+/** 列竖带：clip 横向收敛到列带（表头下缘以下），固定区按需重绘防分界残影 */
 function paintColBand (ctx, state, range) {
   const { layout } = state
   const n = layout.colWidths.length
@@ -100,13 +108,7 @@ function paintColBand (ctx, state, range) {
 
   const rect = [x0, layout.headHeight, x1 - x0, layout.stickyHeight - layout.headHeight]
 
-  withClip(ctx, rect, () => {
-    eraseClipRegion(ctx, rect)
-    paintCellRange(ctx, state, viewRowsRange(layout), { from, to }, layout.stickyWidth)
-    paintGridlines(ctx, state, viewRowsRange(layout), { from, to }, layout.stickyWidth)
-    paintFixedArea(ctx, state)
-    paintOverlay(ctx, state)
-  })
+  paintClippedPipeline(ctx, state, rect, viewRowsRange(layout), { from, to }, undefined, x0 < layout.fixedWidth)
 
   return {
     rowStart: layout.viewRows.start,
@@ -117,7 +119,7 @@ function paintColBand (ctx, state, range) {
   }
 }
 
-/** 单格：clip 收敛到格矩形（右/下各扩 1px 覆盖格边框线） */
+/** 单格：clip 收敛到格可见矩形（上下左右均按可视边界裁剪；含行线时下扩 1px 覆盖本行底线） */
 function paintCellRegion (ctx, state, cell) {
   const { layout } = state
   const { row, col } = cell ?? {}
@@ -128,17 +130,20 @@ function paintCellRegion (ctx, state, cell) {
   if (!(col >= 0 && col < n)) return null
   if (!(col < layout.fixedCount || (col >= layout.viewCols.start && col < layout.viewCols.end))) return null
 
-  const x = viewportColX(layout, col)
-  const y = Math.max(viewportRowY(layout, row), layout.headHeight)
-  const rect = [x, y, (layout.colWidths[col] || 0) + 1, layout.rowGeometry.heightAt(row) + 1]
+  const rawX = viewportColX(layout, col)
+  const rawY = viewportRowY(layout, row)
+  const showsRowLine = isGridlineMode(state.gridlines ?? 'all', 'row')
+  const x0 = Math.max(rawX, 0)
+  const y0 = Math.max(rawY, layout.headHeight)
+  const x1 = Math.min(rawX + (layout.colWidths[col] || 0), layout.stickyWidth)
+  const y1 = Math.min(rawY + layout.rowGeometry.heightAt(row) + (showsRowLine ? 1 : 0), layout.stickyHeight)
 
-  withClip(ctx, rect, () => {
-    eraseClipRegion(ctx, rect)
-    paintCellRange(ctx, state, { from: row, to: row + 1 }, { from: col, to: col + 1 }, layout.stickyWidth)
-    paintGridlines(ctx, state, { from: row, to: row + 1 }, { from: col, to: col + 1 }, layout.stickyWidth)
-    paintFixedArea(ctx, state, { from: row, to: row + 1 })
-    paintOverlay(ctx, state)
-  })
+  if (x1 <= x0 || y1 <= y0) return null
+
+  const rect = [x0, y0, x1 - x0, y1 - y0]
+  const rowRange = { from: row, to: row + 1 }
+
+  paintClippedPipeline(ctx, state, rect, rowRange, { from: col, to: col + 1 }, rowRange, x0 < layout.fixedWidth)
 
   return {
     rowStart: row,
@@ -171,13 +176,15 @@ function paintResizeBand (ctx, state, colFrom) {
 
   const rect = [x0, layout.headHeight, layout.stickyWidth - x0, layout.stickyHeight - layout.headHeight]
 
-  withClip(ctx, rect, () => {
-    eraseClipRegion(ctx, rect)
-    paintCellRange(ctx, state, viewRowsRange(layout), { from: colFrom, to: layout.viewCols.end }, layout.stickyWidth)
-    paintGridlines(ctx, state, viewRowsRange(layout), { from: colFrom, to: layout.viewCols.end }, layout.stickyWidth)
-    paintFixedArea(ctx, state)
-    paintOverlay(ctx, state)
-  })
+  paintClippedPipeline(
+    ctx,
+    state,
+    rect,
+    viewRowsRange(layout),
+    { from: colFrom, to: layout.viewCols.end },
+    undefined,
+    x0 < layout.fixedWidth
+  )
 
   return stats
 }

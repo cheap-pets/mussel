@@ -2,23 +2,35 @@
 import { resolveGlyphState, whenGlyphReady } from './glyph-resolve'
 import { centeredGlyphAnchor } from './cell-text'
 
-// img 缓存上限（超限整体清空，同 theme.js 测量缓存策略）
+// img 与 SVG data URL 缓存上限（轻量 LRU，淘汰最久未命中条目）
 const IMAGE_CACHE_LIMIT = 200
 
 // —— img 异步加载缓存：src → { image, status: 'loading' | 'loaded' | 'failed' } ——
 
 const imageCache = new Map()
+const iconUrlCache = new Map()
 
 /** 读取某 src 的缓存条目（self-check only：img 缓存行为的自检观测窗口） */
 export function getImageEntry (src) {
   return (src && imageCache.get(src)) || null
 }
 
+function touchCache (cache, key, value) {
+  cache.delete(key)
+  cache.set(key, value)
+}
+
+function evictOldest (cache) {
+  if (cache.size >= IMAGE_CACHE_LIMIT) {
+    cache.delete(cache.keys().next().value)
+  }
+}
+
 export function requestImage (src, onLoad) {
   let entry = imageCache.get(src)
 
   if (!entry) {
-    if (imageCache.size >= IMAGE_CACHE_LIMIT) imageCache.clear()
+    evictOldest(imageCache)
 
     const image = new Image()
 
@@ -46,20 +58,41 @@ export function requestImage (src, onLoad) {
     }
 
     image.src = src
-  } else if (entry.status === 'loading' && onLoad) {
-    // 缓存命中且加载中：累积登记（同格重复登记至多多一次 invalidate，无需去重）
-    entry.listeners.push(onLoad)
+  } else {
+    touchCache(imageCache, src, entry)
+
+    if (entry.status === 'loading' && onLoad) {
+      // 缓存命中且加载中：累积登记（同格重复登记至多多一次 invalidate，无需去重）
+      entry.listeners.push(onLoad)
+    }
   }
 
   // 命中已 loaded / failed：不回调，调用方以 status 判定
   return entry
 }
 
-/** 编辑按钮图标加载：SVG 标记串着色后转 data URL（缓存键含着色串，主题色变自然分键），
+function iconDataUrlOf (svg, color) {
+  const key = `${color}\u0000${svg}`
+  let url = iconUrlCache.get(key)
+
+  if (url !== undefined) {
+    touchCache(iconUrlCache, key, url)
+
+    return url
+  }
+
+  url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svg).replace(/currentColor/gi, color))
+  evictOldest(iconUrlCache)
+  iconUrlCache.set(key, url)
+
+  return url
+}
+
+/** 编辑按钮图标加载：SVG 标记串着色后转 data URL（按 (svg, color) 缓存），
     非 SVG 串按图片 src 直通；委托 requestImage 单一管线 */
 export function requestIconImage (icon, color, onLoad) {
   const src = typeof icon === 'string' && icon.includes('<svg')
-    ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(icon).replace(/currentColor/gi, color))
+    ? iconDataUrlOf(icon, color)
     : icon
 
   return requestImage(src, onLoad)

@@ -54,21 +54,17 @@ export const TextColumn = {
 
       // link 列链色缺省 primary；非 link 列保持原色
       const color = isLink ? (rawColor || 'primary') : rawColor
-      const title = showTitle && text
-      const lineClamp = getLineClamp(record, value)
-
       if (!dom) {
         // link 门控字段（绘制/交互层消费，非 link 列恒 null）；占位产物无 link，
         // drawDisplayText 不会误报命中
         return {
           text,
           color,
-          title,
           link: isLink || null
         }
       }
 
-      return domRenderOf({ text, title, color, isLink, lineClamp })
+      return domRenderOf({ text, title: showTitle && text, color, isLink, lineClamp: getLineClamp(record, value) })
     }
   }
 }

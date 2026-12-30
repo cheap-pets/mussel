@@ -11,6 +11,7 @@
  * 短路——无合并表格零开销走原路径。零 DOM、零 canvas，不持有状态。
  */
 import { warn } from '@/utils/warn'
+import { viewportColX, viewportRowY } from '../shared/viewport-geometry'
 import { applySpanMethod, createIndex } from './spans-method'
 import { applyAutoRowSpan } from './spans-auto'
 
@@ -173,25 +174,17 @@ export function resolveSpanCell (spans, hit) {
   return { ...hit, rowIndex: anchor.row, colIndex: anchor.col }
 }
 
-function viewportXOf (layout, col) {
-  return (layout.colLefts[col] || 0) - (col < layout.fixedCount ? 0 : layout.scrollLeft)
-}
-
-function viewportYOf (layout, row) {
-  return layout.headHeight + layout.rowGeometry.topAt(row) - layout.scrollTop
-}
-
 /** 区域包围盒视口矩形（等高/变高经 rowGeometry，等高单行区域与 cellRectAt 退化一致） */
 export function spanRegionRect (layout, region) {
   const lastCol = region.colTo - 1
 
   return {
-    x: viewportXOf(layout, region.colFrom),
-    y: viewportYOf(layout, region.rowFrom),
+    x: viewportColX(layout, region.colFrom),
+    y: viewportRowY(layout, region.rowFrom),
     width:
-      viewportXOf(layout, lastCol) + (layout.colWidths[lastCol] || 0) -
-      viewportXOf(layout, region.colFrom),
-    height: viewportYOf(layout, region.rowTo) - viewportYOf(layout, region.rowFrom)
+      viewportColX(layout, lastCol) + (layout.colWidths[lastCol] || 0) -
+      viewportColX(layout, region.colFrom),
+    height: viewportRowY(layout, region.rowTo) - viewportRowY(layout, region.rowFrom)
   }
 }
 
@@ -203,8 +196,8 @@ export function spanRectOf (layout, row, col, spans) {
   if (region) return spanRegionRect(layout, region)
 
   return {
-    x: viewportXOf(layout, col),
-    y: viewportYOf(layout, row),
+    x: viewportColX(layout, col),
+    y: viewportRowY(layout, row),
     width: layout.colWidths?.[col] || 0,
     height: layout.rowGeometry.heightAt(row)
   }

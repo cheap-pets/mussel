@@ -6,6 +6,7 @@
     被编辑格均不命中（按钮未绘制，点击让位既有选中/编辑链；其余格不受影响） */
 import { resolveIconEntry } from '../../column-types/icon'
 import { cellButtonRectOf } from '../editing/editor-geometry'
+import { isPointInRect } from '../shared/cell-identity'
 import { isEditingCell } from './hit-test'
 import { spanRectOf } from '../spans/spans'
 
@@ -30,8 +31,5 @@ export function isCellButtonHit (hit, col, { layout, spans, snapshot, editingCel
     }
   )
 
-  return (
-    hit.x >= rect.x && hit.x < rect.x + rect.width &&
-    hit.y >= rect.y && hit.y < rect.y + rect.height
-  )
+  return isPointInRect(hit.x, hit.y, rect)
 }

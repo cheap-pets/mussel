@@ -73,6 +73,7 @@
 
   import { autoIncrementKeyBuilder } from '@/utils/key-builder'
   import { warn } from '@/utils/warn'
+  import { commonTableProps } from '../props'
   import { resolveSelectedKey } from '../utils'
 
   import { createRowGeometryController } from './geometry/row-geometry-controller'
@@ -80,7 +81,6 @@
   import { useColumnResize } from './composables/use-column-resize'
   import { buildSpans } from './spans/spans'
   import { prepareColumn } from './cell-paint/cell-content'
-  import { contentRightXOf } from './table-paint/paint-utils'
   import { createEditorController } from './editing/editor'
   import { isCellEditable } from './editing/editor-resolve'
 
@@ -100,25 +100,7 @@
   defineOptions({ name: 'MusselTableEx' })
 
   const props = defineProps({
-    keyField: String,
-    records: { type: Array, default: () => [] },
-    columns: { type: Array, default: () => [] },
-    selectedRecord: Object,
-    selectedRecordKey: [String, Number],
-    headerChecked: Object,
-    orderBy: String,
-    recordsOffset: { type: Number, default: 0 },
-    fixedLeftColumns: Number,
-    gridlines: {
-      default: 'all',
-      validator: v => ['none', 'all', 'row', 'column'].includes(v)
-    },
-    hoverMode: {
-      default: 'row',
-      validator: v => ['none', 'row', 'column', 'cross', 'cell'].includes(v)
-    },
-    striped: Boolean,
-    placeholder: String,
+    ...commonTableProps,
     emptyText: { type: String, default: '' },
     recordsVersion: { type: Number, default: 0 },
     editable: { type: Boolean, default: false },
@@ -429,7 +411,7 @@
   Object.assign(host, relayoutApi)
   host.relayout = relayoutApi.relayoutAndRedraw
 
-  const { onScroll, onResize, yScrolled, yScrolledEnd, yOverflowed } = relayoutApi
+  const { onScroll, onResize, layoutSize, yScrolled, yScrolledEnd, yOverflowed } = relayoutApi
 
   const isEmpty = computed(() => !props.records?.length)
 
@@ -440,35 +422,32 @@
     'mu-table-ex--y-overflowed': yOverflowed.value
   }))
 
-  // 光标反馈经 stickyStyle 一并绑定在 __sticky 上
+  // 光标反馈经 stickyStyle 一并绑定在 __sticky 上；尺寸取 layoutSize 避免滚动 rAF 重复求值
   const stickyStyle = computed(() => {
-    const cur = layout.value
+    const size = layoutSize.value
     const style = { cursor: cursor.value }
 
-    if (cur) {
-      style.width = `${cur.stickyWidth}px`
-      style.height = `${cur.stickyHeight}px`
+    if (size) {
+      style.width = `${size.stickyWidth}px`
+      style.height = `${size.stickyHeight}px`
     }
 
     return style
   })
 
   const spacerStyle = computed(() => {
-    const cur = layout.value
+    const size = layoutSize.value
 
-    return cur ? { width: `${cur.spacerWidth}px`, height: `${cur.spacerHeight}px` } : null
+    return size ? { width: `${size.spacerWidth}px`, height: `${size.spacerHeight}px` } : null
   })
 
-  // 表头滚动阴影条宽度收口（contentRightXOf 共享口径，同 striped/表头背景/行线）：
-  // 窄列（列总宽 < 表格宽）时阴影止于列内容区右缘，超宽空白区不再画阴影；
-  // 列总宽 ≥ 表格宽（横向滚动态）min 恒取 stickyWidth，行为不变。
-  // layout 未就绪返回 null，CSS width:100% 兜底（首帧无 --y-scrolled 类，不显阴影）
+  // 表头滚动阴影条宽度收口（contentRightXOf 共享口径，滚动期间不变量，取 layoutSize）
   const headerShadowStyle = computed(() => {
-    const cur = layout.value
+    const size = layoutSize.value
 
-    if (!cur) return null
+    if (!size) return null
 
-    return { width: `${Math.min(cur.stickyWidth, contentRightXOf(cur))}px` }
+    return { width: `${size.headerShadowWidth}px` }
   })
 
   // 11. 实例生命周期（onMounted/onUnmounted 内部注册，首帧 nextTick(host.relayout)）

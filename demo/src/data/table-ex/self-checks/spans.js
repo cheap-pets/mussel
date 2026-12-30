@@ -99,6 +99,32 @@ export const checks = [
     }
   },
   {
+    name: '级联分段：左列 3 段时右侧列在中间分段起点仍须切断（B1 回归）',
+    fn: () => {
+      const columns = prep([
+        { caption: '分类', field: 'cat', autoRowSpan: true },
+        { caption: '子类', field: 'sub', autoRowSpan: true }
+      ])
+      const records = [
+        { cat: 'A', sub: 'S' },
+        { cat: 'A', sub: 'S' },
+        { cat: 'B', sub: 'S' },
+        { cat: 'B', sub: 'S' },
+        { cat: 'C', sub: 'S' },
+        { cat: 'C', sub: 'S' }
+      ]
+      const spans = buildSpans({ records, columns })
+
+      assert(spans != null, '存在合并区域')
+      assertEqual(spans.regions.length, 6, '区域总数（左列 3 段 + 右列 3 段）')
+      assertEqual(spans.anchors.get(0)?.get(1)?.rowspan, 2, '右列第一段 [0,2)')
+      assertEqual(spans.anchors.get(2)?.get(1)?.rowspan, 2, '右列第二段在左列中间起点 row=2 切断')
+      assertEqual(spans.anchors.get(4)?.get(1)?.rowspan, 2, '右列第三段在左列末段起点 row=4 切断')
+
+      return '左列 3 段 [0,2)+[2,4)+[4,6)；右列同值三段全切断'
+    }
+  },
+  {
     name: "autoRowSpan 'field' 与 Function 键；Function 返回 undefined 作分段边界（小计行隔离）",
     fn: () => {
       const columns = prep([

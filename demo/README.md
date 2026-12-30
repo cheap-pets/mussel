@@ -22,7 +22,7 @@ demo/
 └── dist/                      # 构建输出（demo/dist/<分类>/<页面>/）
 ```
 
-42 个页面 + 首页（数量以 `src/catalog.js` 为准）。
+43 个页面 + 首页（数量以 `src/catalog.js` 为准）。
 
 ## 本地预览
 
@@ -59,6 +59,7 @@ URL 规则：`/<分类>/<页面>/`，与 `demo/src` 目录及 `catalog.js` 的 `
 - table-ex-scene/ · TableEx 画布表格（场景）
 - table-ex/ · TableEx 画布表格（验证页）
 - table-ex-benchmark/ · TableEx 性能基准
+- table-ex-hub/ · TableEx 工作台（能力演示 / 性能基准 / 自检项）
 - tree/ · Tree 树（基础）
 - tree-advanced/ · Tree 树（进阶）
 - list/ · List 列表

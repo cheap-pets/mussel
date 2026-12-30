@@ -18,7 +18,7 @@ import {
   cellLineHeightOf
 } from './cell-text'
 
-import { ellipsize, cellFontOf } from '../shared/text-wrap'
+import { ellipsize, cellFontOf, joinTooltipText } from '../shared/text-wrap'
 import { requestImage, drawIconGlyph } from './icon-image'
 
 // 条目字体 12px（镜像 tag.scss font-size；单文件消费，不入 constants）
@@ -164,17 +164,14 @@ function tagOverflowPlanOf (ctx, items, widths, gap, contentWidth, measure, them
         shown: k,
         pillText,
         pillWidth,
-        groupWidth: prefix + pillWidth,
-
-        // 与 cell-tooltip.joinTooltipText 同口径（'；' join、滤空）；不跨文件
-        // import——cell-tooltip 已 import 本模块，反向成环
-        title: items.slice(k)
-          .map(item => String(item.text ?? ''))
-          .filter(text => text !== '')
-          .join('；')
+        groupWidth: prefix + pillWidth
       }
     }
   }
+
+  if (!plan) return null
+
+  plan.title = joinTooltipText(items.slice(plan.shown).map(item => item.text))
 
   return plan
 }

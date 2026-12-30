@@ -71,64 +71,109 @@ const SEMANTIC_COLOR_NAMES = ['primary', 'secondary', 'success', 'warning', 'dan
  * 声明在计算值阶段失效、回退为探针继承色，无法区分「未定义」；原始串未定义
  * 为 ''，据此回退同色。12 彩色无 -4 谱系，hover 同色。
  */
-function readColors (probe) {
-  const colors = {}
+const SNAPSHOT_COLOR_VARS = [
+  ['textColor', '--mu-text-color-normal'],
+  // 柔和文字色（--mu-text-color-soft）：格按钮默认态图标色（20261108）
+  ['textColorSoft', '--mu-text-color-soft'],
+  ['textColorMuted', '--mu-text-color-muted'],
+  ['borderColor', '--mu-border-color-normal'],
+  ['borderColorSoft', '--mu-border-color-soft'],
+  ['borderColorStrong', '--mu-border-color-strong'],
+  ['bgNormal', '--mu-bg-normal'],
+  ['bgFill', '--mu-bg-fill'],
+  ['bgStripe', '--mu-bg-stripe'],
+  ['bgStrong', '--mu-bg-strong'],
+  ['bgDisabled', '--mu-bg-disabled'],
+  ['selectBg', '--mu-primary-faint'],
+  ['hoverBg', '--mu-gray-translucent'],
+  ['primaryColor', '--mu-primary-color'],
+  ['gray', '--mu-gray']
+]
+
+const SNAPSHOT_PX_VARS = [
+  ['rowHeight', '--mu-table_row-height'],
+  ['headHeight', '--mu-table_head-row-height'],
+  ['cellPadding', '--mu-table_cell-padding'],
+  ['cellLineHeight', '--mu-table_cell-line-height'],
+  // button pill 高度：未定义 → 0，消费侧 buttonHeightOf 回退
+  ['controlHeightSmall', '--mu-control-height-small']
+]
+
+/** 主题快照：常规变量单次读 getComputedStyle；需相对色/px 求值的变量批量写入
+    一组探针节点后统一读取，压低强制 style recalc 次数 */
+export function readSnapshot (probe) {
+  const probeStyle = getComputedStyle(probe)
+  const snapshot = {
+    fontSize: parseFloat(probeStyle.fontSize) || 0,
+    fontFamily: probeStyle.getPropertyValue('--mu-font-sans').trim(),
+    colors: {}
+  }
+
+  const batch = document.createElement('div')
+  const colorNodes = []
+  const pxNodes = []
+  const paletteNodes = []
+
+  const addProbe = (prop, varName) => {
+    const el = document.createElement('div')
+
+    el.style[prop] = `var(${varName})`
+    batch.appendChild(el)
+
+    return el
+  }
+
+  for (const [key, varName] of SNAPSHOT_COLOR_VARS) {
+    colorNodes.push([key, addProbe('color', varName)])
+  }
+
+  for (const [key, varName] of SNAPSHOT_PX_VARS) {
+    pxNodes.push([key, addProbe('height', varName)])
+  }
 
   for (const name of BASE_COLOR_NAMES) {
-    const color = readVar(probe, `--mu-${name}`)
-
-    colors[name] = {
-      color,
-      translucent: readVar(probe, `--mu-${name}-translucent`),
-      hover: color
-    }
+    paletteNodes.push({
+      name,
+      colorEl: addProbe('color', `--mu-${name}`),
+      translucentEl: addProbe('color', `--mu-${name}-translucent`),
+      rawHover: null
+    })
   }
 
   for (const name of SEMANTIC_COLOR_NAMES) {
-    const color = readVar(probe, `--mu-${name}-color`)
-    const hover = getComputedStyle(probe).getPropertyValue(`--mu-${name}-color-4`).trim()
+    paletteNodes.push({
+      name,
+      colorEl: addProbe('color', `--mu-${name}-color`),
+      translucentEl: addProbe('color', `--mu-${name}-translucent`),
+      rawHover: probeStyle.getPropertyValue(`--mu-${name}-color-4`).trim()
+    })
+  }
 
-    colors[name] = {
-      color,
-      translucent: readVar(probe, `--mu-${name}-translucent`),
-      hover: hover || color
+  probe.appendChild(batch)
+
+  try {
+    for (const [key, el] of colorNodes) {
+      snapshot[key] = getComputedStyle(el).color
     }
+
+    for (const [key, el] of pxNodes) {
+      snapshot[key] = parseFloat(getComputedStyle(el).height) || 0
+    }
+
+    for (const entry of paletteNodes) {
+      const color = getComputedStyle(entry.colorEl).color
+
+      snapshot.colors[entry.name] = {
+        color,
+        translucent: getComputedStyle(entry.translucentEl).color,
+        hover: entry.rawHover || color
+      }
+    }
+  } finally {
+    batch.remove()
   }
 
-  return colors
-}
-
-/** 主题快照：一次读取全部绘制所需变量，绘制期间不重复触发 reflow 批次 */
-export function readSnapshot (probe) {
-  return {
-    textColor: readVar(probe, '--mu-text-color-normal'),
-
-    // 柔和文字色（--mu-text-color-soft）：格按钮默认态图标色（20261108）
-    textColorSoft: readVar(probe, '--mu-text-color-soft'),
-    textColorMuted: readVar(probe, '--mu-text-color-muted'),
-    borderColor: readVar(probe, '--mu-border-color-normal'),
-    borderColorSoft: readVar(probe, '--mu-border-color-soft'),
-    borderColorStrong: readVar(probe, '--mu-border-color-strong'),
-    bgNormal: readVar(probe, '--mu-bg-normal'),
-    bgFill: readVar(probe, '--mu-bg-fill'),
-    bgStripe: readVar(probe, '--mu-bg-stripe'),
-    bgStrong: readVar(probe, '--mu-bg-strong'),
-    bgDisabled: readVar(probe, '--mu-bg-disabled'),
-    selectBg: readVar(probe, '--mu-primary-faint'),
-    hoverBg: readVar(probe, '--mu-gray-translucent'),
-    primaryColor: readVar(probe, '--mu-primary-color'),
-    gray: readVar(probe, '--mu-gray'),
-    fontSize: readInheritedFontSize(probe),
-    fontFamily: readFont(probe, '--mu-font-sans'),
-    rowHeight: readPx(probe, '--mu-table_row-height'),
-    headHeight: readPx(probe, '--mu-table_head-row-height'),
-    cellPadding: readPx(probe, '--mu-table_cell-padding'),
-    cellLineHeight: readPx(probe, '--mu-table_cell-line-height'),
-
-    // button pill 高度：未定义 → 0，消费侧 buttonHeightOf 回退
-    controlHeightSmall: readPx(probe, '--mu-control-height-small'),
-    colors: readColors(probe)
-  }
+  return snapshot
 }
 
 /** 观察 .mu-root（变量作用域）与组件根本身（mu-dark 可直接挂在组件根）；

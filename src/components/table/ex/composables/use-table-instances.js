@@ -49,17 +49,14 @@ export function useTableInstances (host) {
     // 整体重建清掉死权重
     host.setWrapCache(createWrapCache())
 
-    host.relayout()
+    host.runAnchoredRelayout({
+      shiftOf: () => {
+        if (!anchor || !host.rowGeometry.geometry) return 0
 
-    if (anchor && host.rowGeometry.geometry && el) {
-      const shift = host.rowGeometry.geometry.topAt(anchor.row) - anchor.top
-
-      if (shift) el.scrollTop += shift
-    }
-
-    host.rowGeometry.remeasureVisibleRows()
-    host.recomputeViewWindows()
-    host.redraw()
+        return host.rowGeometry.geometry.topAt(anchor.row) - anchor.top
+      },
+      remeasureOnShift: true
+    })
   }
 
   onMounted(() => {
